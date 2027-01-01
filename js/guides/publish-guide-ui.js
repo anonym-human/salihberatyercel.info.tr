@@ -1,18 +1,23 @@
 /**
- * @fileoverview Ortak kılavuz kutucuğu (modal) motoru (`V1.0.0`).
+ * @fileoverview Ortak kılavuz kutucuğu (modal) motoru (`V1.2.0`).
  * Hem genel "Editör ve Yayınlama Kılavuzu" (`openPublishGuide`) hem de
  * "Hassas Bilgiler — Temin ve Kullanım Kılavuzu" (`openSecretsGuide`) için
- * paylaşılan `#publishGuideModal` DOM üretimini, odak yönetimini
- * (Tab/Shift+Tab odak döngüsü, Escape ve dış alan tıklamasıyla kapatma,
- * tetikleyiciye odak dönüşü), hash değiştirmeyen içindekiler gezinmesini ve
- * harici kütüphanesiz tek tıkla "Kopyala" işlevselliğini yönetir.
+ * paylaşılan `#publishGuideModal` DOM üretimini, canlı Türkçe-duyarlı bölüm
+ * arama/filtrelemeyi, odak yönetimini (Tab/Shift+Tab odak döngüsü, Escape ve
+ * dış alan tıklamasıyla kapatma, tetikleyiciye odak dönüşü), hash değiştirmeyen
+ * içindekiler gezinmesini ve harici kütüphanesiz tek tıkla "Kopyala" işlevselliğini
+ * yönetir.
  *
  * Yalnızca editör arayüz katmanında çalışır; dışa aktarılan statik site
  * dosyalarına hiçbir şekilde sızmaz.
  */
-/* [V1.0.0 -> V1.0.0] "Hassas Bilgiler" sayfası kılavuzu sayfa içi bloktan çıkarılıp
- * genel kılavuzla birebir aynı tıklanabilir kutucuk (modal) mimarisine taşındı;
- * ortak `openGuideModal` çekirdeği ve `openSecretsGuide` / `closeSecretsGuide` eklendi. */
+/* [TESPİT EDİLEN SÜRÜM: V1.2.0] -> [DÜZELTİLEN SÜRÜM: V1.2.0]
+ * [HATA NEDENİ] Kılavuz modalında canlı arama/filtreleme yoktu; uzun 16 bölümlük
+ * barındırma ve `cloudflared` kılavuzunda belirli bir komut veya hata koduna
+ * (`512mb`, `overwrite-dns`, `rsync`) hızla ulaşmak zordu.
+ * [ÇÖZÜM VE ÖNLEM] Türkçe karakter katlamalı canlı arama/filtreleme (`filterGuideSections`),
+ * eşleşme sayacı, temizleme düğmesi ve boş-sonuç durumu eklendi; odak döngüsü arama
+ * kutusunu kapsayacak biçimde güncellendi. */
 window.SalihBeratStudio.registerModule('guides/publish-guide-ui', function (SBS) {
   'use strict';
 
@@ -20,12 +25,34 @@ window.SalihBeratStudio.registerModule('guides/publish-guide-ui', function (SBS)
 
   const DEFAULT_PUBLISH_GUIDE_TITLE = 'Editör ve Yayınlama Kılavuzu';
   const DEFAULT_PUBLISH_GUIDE_LEAD =
-    'Salih Berat YERCEL kişisel düşünce ve politika notları platformu için kimlik ve tekil portre fotoğrafı yönetimi, Zero-JS kategori süzgeçli not yayıncılığı, SEO/Microdata, Hassas Bilgiler güvenli enjeksiyonu, tek tıkla tam otomatik Yayınla (Sunucu + GitHub) ve 512 MB RAM Debian 13 barındırma rehberi.';
+    'Salih Berat YERCEL kişisel düşünce ve politika notları platformu için kimlik ve tekil portre yönetimi, Zero-JS kategori süzgeçli not yayıncılığı, SEO/Microdata, Hassas Bilgiler güvenli enjeksiyonu, tek tıkla SSE Yayınla (Sunucu + GitHub) ve 512 MB RAM Debian 13 + Nginx + cloudflared barındırma rehberi.';
 
   let lastFocus = null;
   let activeFallbackTriggerId = 'publishGuideBtn';
   let bound = false;
+  let activeTotalSections = 0;
   const copyResetTimers = new WeakMap();
+
+  /**
+   * Arama karşılaştırmaları için metni küçük harfe indirger ve Türkçe aksanlı
+   * karakterleri ASCII karşılıklarına katlar; böylece "tunel" -> "tünel" veya
+   * "512mb" -> "512 MB" eşleşmeleri sorunsuz çalışır.
+   * @param {string} raw - Ham metin
+   * @returns {string} Arama için normalize edilmiş dize
+   */
+  function normalizeGuideSearchText(raw) {
+    return String(raw || '')
+      .toLocaleLowerCase('tr-TR')
+      .replace(/ı/g, 'i')
+      .replace(/İ/g, 'i')
+      .replace(/ğ/g, 'g')
+      .replace(/ü/g, 'u')
+      .replace(/ş/g, 's')
+      .replace(/ö/g, 'o')
+      .replace(/ç/g, 'c')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
 
   /**
    * Metin içindeki {{kod}} ve **kalın** işaretçilerini güvenli HTML'e çevirir.
@@ -41,6 +68,73 @@ window.SalihBeratStudio.registerModule('guides/publish-guide-ui', function (SBS)
   }
 
   /**
+   * Kılavuz içindeki bölümleri ve içindekiler bağlantılarının görünürlüğünü
+   * verilen arama sorgusuna göre canlı filtreler.
+   * @param {string} [rawQuery] - Arama kutusu değeri
+   */
+  function filterGuideSections(rawQuery) {
+    const tocList = document.getElementById('publishGuideTocList');
+    const bodyEl = document.getElementById('publishGuideBody');
+    const countEl = document.getElementById('publishGuideSearchCount');
+    const clearBtn = document.getElementById('publishGuideSearchClearBtn');
+    const emptyEl = document.getElementById('publishGuideEmptySearch');
+    if (!tocList || !bodyEl) return;
+
+    const queryText = String(rawQuery || '').trim();
+    const normQuery = normalizeGuideSearchText(queryText);
+    const compactQuery = normQuery.replace(/\s+/g, '');
+    const tokens = normQuery ? normQuery.split(' ').filter(Boolean) : [];
+
+    const sections = Array.from(bodyEl.querySelectorAll('.pg-section'));
+    const tocItems = Array.from(tocList.querySelectorAll('li'));
+    let visibleCount = 0;
+    let firstVisibleId = '';
+
+    sections.forEach(sec => {
+      const secId = sec.id || '';
+      let matched = true;
+      if (tokens.length > 0) {
+        const haystack = sec.getAttribute('data-search-index') || normalizeGuideSearchText(sec.textContent || '');
+        const compactHaystack = haystack.replace(/\s+/g, '');
+        matched = tokens.every(tok => haystack.indexOf(tok) !== -1 || compactHaystack.indexOf(tok) !== -1)
+          || (compactQuery.length >= 2 && compactHaystack.indexOf(compactQuery) !== -1);
+      }
+      sec.hidden = !matched;
+      if (matched) {
+        visibleCount += 1;
+        if (!firstVisibleId) firstVisibleId = secId;
+      }
+      const tocMatch = tocItems.find(li => {
+        const a = li.querySelector('[data-guide-target]');
+        return a && a.getAttribute('data-guide-target') === secId;
+      });
+      if (tocMatch) {
+        tocMatch.hidden = !matched;
+      }
+    });
+
+    if (clearBtn) {
+      clearBtn.style.display = queryText ? 'inline-flex' : 'none';
+    }
+    if (emptyEl) {
+      emptyEl.hidden = !(tokens.length > 0 && visibleCount === 0);
+    }
+    if (countEl) {
+      if (!queryText) {
+        countEl.textContent = activeTotalSections > 0 ? (activeTotalSections + ' bölüm') : '';
+      } else if (visibleCount === 0) {
+        countEl.textContent = '0 / ' + activeTotalSections + ' eşleşme';
+      } else {
+        countEl.textContent = visibleCount + ' / ' + activeTotalSections + ' bölüm eşleşti';
+      }
+    }
+    if (firstVisibleId) {
+      setActiveTocTarget(firstVisibleId);
+    }
+    bodyEl.scrollTop = 0;
+  }
+
+  /**
    * Ortak kılavuz modalının başlık, alt açıklama, içindekiler ve bölüm gövdesini
    * verilen kılavuz tanımına göre çizer.
    * @param {Object} descriptor - Kılavuz başlık, özet, ön ek ve bölüm dizisi
@@ -50,37 +144,52 @@ window.SalihBeratStudio.registerModule('guides/publish-guide-ui', function (SBS)
     const leadEl = document.getElementById('publishGuideLead');
     const tocList = document.getElementById('publishGuideTocList');
     const bodyEl = document.getElementById('publishGuideBody');
+    const searchInput = document.getElementById('publishGuideSearchInput');
     if (!tocList || !bodyEl || !descriptor) return;
 
     const idPrefix = descriptor.idPrefix || 'sby-yayin-';
     const sections = Array.isArray(descriptor.sections) ? descriptor.sections : [];
+    activeTotalSections = sections.length;
     let codeCounter = 0;
 
     if (titleEl) titleEl.textContent = descriptor.title || DEFAULT_PUBLISH_GUIDE_TITLE;
     if (leadEl) leadEl.textContent = descriptor.lead || DEFAULT_PUBLISH_GUIDE_LEAD;
+    if (searchInput) {
+      searchInput.value = '';
+      searchInput.placeholder = descriptor.kind === 'secrets'
+        ? 'Hassas alan veya adım ara (ör. cloudflare, pat, ssh, zoneId, rsync)...'
+        : 'Kılavuzda ara (ör. cloudflared, 512mb, overwrite-dns, nginx, rsync)...';
+    }
 
     tocList.innerHTML = sections.map(section => {
       const targetId = idPrefix + escapeHtml(section.id);
       return '<li><a href="#' + targetId + '" data-guide-target="' + targetId + '">' + escapeHtml(section.title) + '</a></li>';
     }).join('');
 
-    bodyEl.innerHTML = sections.map(section => {
+    const sectionsHtml = sections.map(section => {
       const secId = idPrefix + escapeHtml(section.id);
       const headingId = secId + '-baslik';
+      const searchParts = [section.id || '', section.title || ''];
+
       const blocksHtml = (section.blocks || []).map(block => {
         if (!block) return '';
         if (block.type === 'p') {
+          searchParts.push(block.text || '');
           return '<p>' + renderInline(block.text) + '</p>';
         }
         if (block.type === 'step') {
+          searchParts.push(block.title || '');
           return '<h4 class="pg-step">' + escapeHtml(block.title) + '</h4>';
         }
         if (block.type === 'list') {
           const tag = block.ordered ? 'ol' : 'ul';
-          const itemsHtml = (block.items || []).map(item => '<li>' + renderInline(item) + '</li>').join('');
+          const items = Array.isArray(block.items) ? block.items : [];
+          items.forEach(item => searchParts.push(item || ''));
+          const itemsHtml = items.map(item => '<li>' + renderInline(item) + '</li>').join('');
           return '<' + tag + '>' + itemsHtml + '</' + tag + '>';
         }
         if (block.type === 'note') {
+          searchParts.push(block.text || '');
           const toneClass = block.tone === 'warn' ? 'pg-note--warn' : 'pg-note--info';
           return '<p class="pg-note ' + toneClass + '">' + renderInline(block.text) + '</p>';
         }
@@ -88,6 +197,7 @@ window.SalihBeratStudio.registerModule('guides/publish-guide-ui', function (SBS)
           codeCounter += 1;
           const codeId = idPrefix + 'kod-' + codeCounter;
           const labelEsc = escapeHtml(block.label || 'Komut');
+          searchParts.push(block.label || '', block.content || '');
           return (
             '<figure class="pg-code">' +
               '<figcaption class="pg-code-head">' +
@@ -104,14 +214,21 @@ window.SalihBeratStudio.registerModule('guides/publish-guide-ui', function (SBS)
         return '';
       }).join('');
 
+      const searchIndex = escapeHtml(normalizeGuideSearchText(searchParts.join(' ')));
       return (
-        '<section class="pg-section" id="' + secId + '" aria-labelledby="' + headingId + '">' +
+        '<section class="pg-section" id="' + secId + '" aria-labelledby="' + headingId + '" data-search-index="' + searchIndex + '">' +
           '<h3 id="' + headingId + '" tabindex="-1">' + escapeHtml(section.title) + '</h3>' +
           blocksHtml +
         '</section>'
       );
     }).join('');
 
+    bodyEl.innerHTML = sectionsHtml +
+      '<div class="pg-empty-search" id="publishGuideEmptySearch" hidden>' +
+        'Aramanızla eşleşen kılavuz bölümü bulunamadı. Farklı bir anahtar kelime deneyin veya aramayı temizleyin.' +
+      '</div>';
+
+    filterGuideSections('');
     bodyEl.scrollTop = 0;
   }
 
@@ -131,7 +248,7 @@ window.SalihBeratStudio.registerModule('guides/publish-guide-ui', function (SBS)
    */
   function getFocusableElements(container) {
     if (!container) return [];
-    const selector = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const selector = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
     return Array.from(container.querySelectorAll(selector)).filter(el => {
       if (el.offsetParent === null && getComputedStyle(el).position !== 'fixed') return false;
       return true;
@@ -164,6 +281,11 @@ window.SalihBeratStudio.registerModule('guides/publish-guide-ui', function (SBS)
     if (!targetId) return;
     const section = document.getElementById(targetId);
     if (!section) return;
+    if (section.hidden) {
+      const searchInput = document.getElementById('publishGuideSearchInput');
+      if (searchInput) searchInput.value = '';
+      filterGuideSections('');
+    }
     setActiveTocTarget(targetId);
     section.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const heading = section.querySelector('h3');
@@ -364,13 +486,20 @@ window.SalihBeratStudio.registerModule('guides/publish-guide-ui', function (SBS)
   }
 
   /**
-   * Modal olay dinleyicilerini (tıklama delegasyonu, Escape, Tab odak döngüsü) bir kez bağlar.
+   * Modal olay dinleyicilerini (tıklama delegasyonu, canlı arama, Escape, Tab odak döngüsü) bir kez bağlar.
    */
   function bindOnce() {
     if (bound) return;
     const modal = document.getElementById('publishGuideModal');
     if (!modal) return;
     bound = true;
+
+    const searchInput = document.getElementById('publishGuideSearchInput');
+    if (searchInput) {
+      searchInput.addEventListener('input', function () {
+        filterGuideSections(searchInput.value);
+      });
+    }
 
     modal.addEventListener('click', function (e) {
       if (e.target === modal) {
@@ -380,6 +509,16 @@ window.SalihBeratStudio.registerModule('guides/publish-guide-ui', function (SBS)
       const closeBtn = e.target.closest('#publishGuideCloseBtn');
       if (closeBtn) {
         closePublishGuide();
+        return;
+      }
+      const clearBtn = e.target.closest('#publishGuideSearchClearBtn');
+      if (clearBtn) {
+        const inputEl = document.getElementById('publishGuideSearchInput');
+        if (inputEl) {
+          inputEl.value = '';
+          filterGuideSections('');
+          inputEl.focus();
+        }
         return;
       }
       const tocLink = e.target.closest('[data-guide-target]');
@@ -442,6 +581,7 @@ window.SalihBeratStudio.registerModule('guides/publish-guide-ui', function (SBS)
     openPublishGuide,
     closePublishGuide,
     openSecretsGuide,
-    closeSecretsGuide: closePublishGuide
+    closeSecretsGuide: closePublishGuide,
+    filterGuideSections
   });
 });

@@ -2,31 +2,37 @@
  * @fileoverview "Hassas Bilgiler" editör sayfası için proje genelinde kullanılan
  * tüm hassas yapılandırma alanlarının (3 kanal, 11 alan) tek doğruluk kaynaklı
  * şemasını, yer tutucularını ve ortak kılavuz kutucuğu (modal) için adım adım
- * temin & güvenlik kılavuzu bölümlerini üretir (`V9.29.1`).
+ * temin & güvenlik kılavuzu bölümlerini üretir (`V1.2.0`).
  *
  * Yalnızca editör arayüz katmanında çalışır; dışa aktarılan Zero-JS statik site
  * dosyalarına kesinlikle sızmaz.
  */
-/* [TESPİT EDİLEN SÜRÜM: V9.29.0] -> [DÜZELTİLEN SÜRÜM: V9.29.1]
- * [HATA NEDENİ] Canlı kurulum sırasında (1) Cloudflare yeni API Token ekranında eski "Create Custom Token" yerine "Start from scratch -> Start with a Zone policy" akışına geçilmiş, (2) GitHub Fine-Grained PAT rehberi `.github/workflows/*.yml` için gereken `Workflows: Read and write` iznini yasakladığı için ilk tam kapsamlı gönderim `without 'workflow' scope` hatasıyla reddedilmiş, (3) `serverDeploy` rehberi varsayılan `sshUser` (`yayinci`) yerine `root` veya farklı kullanıcı seçiminin "Çıktı & Yayın -> Kamusal Otomasyon Ayarlarını Düzenle" panelinden yapılacağını ve ilk yayından önce sunucuda `mkdir -p` ile web kökünün açılması gerektiğini açıkça vurgulamamıştı.
- * [ÇÖZÜM VE ÖNLEM] `1.1 githubSync.token`, `2.2 cloudflare.apiToken`, `3.1 serverDeploy.sshHost` ve `3.2 serverDeploy.sshKeyPath` temin adımları ile güvenlik notları gerçek kurulum sürtünmelerini sıfırlayacak şekilde güncellendi (`V9.29.1`). */
-/* [TESPİT EDİLEN SÜRÜM: V1.0.0] -> [DÜZELTİLEN SÜRÜM: V9.14.1]
- * (a) Hata ve Gerçek Hayat Etkisi: Hassas Bilgiler Kılavuzu içinde `cloudflare.apiToken` açıklaması V9.12.0 öncesi `Son Hal Test` otomatik purge davranışına atıf yapıyor; `genel-bakis` bölümünde ise kamusal şeffaflık ile kişisel veri/mahremiyet/güvenlik dengesi, editörün yerleşik denetim mekanizmaları (rozetler, Göster/Gizle, Kayıtlı değeri temizle, CSV/PII filtresi, Dry-Run) ve `BatchMode=yes`/yetki ayrımı ayrıntıları eksik kalıyordu.
- * (b) Uygulanan Çözüm: Tüm 11 alanın açıklamaları `automation_config.py`, `secrets-injector.js`, `tab-secrets.js` ve `contract.md` ile birebir doğrulandı; kamusal şeffaflık–mahremiyet dengesi ve gerçek denetim adımları netleştirildi (`V9.14.1`). */
+/* [TESPİT EDİLEN SÜRÜM: V1.2.0] -> [DÜZELTİLEN SÜRÜM: V1.2.0]
+ * [HATA NEDENİ] `secrets-guide-content.js` içinde donör projeden kalan `st.about`
+ * bağlamı (hedefte `st.site.publicRepoUrl`), uyumsuz arşiv/saha gözlemi metinleri ve
+ * eski panel adları kalmıştı.
+ * [ÇÖZÜM VE ÖNLEM] Bağlam türetimi `SBS.state.site.publicRepoUrl` ve `otomasyon-ayarlari.json`
+ * `publicSummary` (`sshUser`, `webRoot`) ile eşitlendi; tüm donör metinleri temizlenerek
+ * `salihberatyercel.info.tr` arayüz etiketleriyle (%100 Zero-JS, 6 sekme) uyumlu hale getirildi. */
 window.SalihBeratStudio.registerModule('guides/secrets-guide-content', function (SBS) {
   'use strict';
 
   SBS.guides = SBS.guides || {};
 
   /**
-   * Mevcut editör durumundan alan adı, depo bağlantısı ve web kökü bağlamını türetir;
-   * başka platform/topluluklarca çatallandığında rehber metinleri otomatik uyarlanır.
+   * Mevcut editör durumundan (`SBS.state`) ve yüklü kamusal otomasyon özetinden
+   * alan adı, depo bağlantısı, SSH kullanıcısı ve web kökü bağlamını türetir;
+   * başka platformlarca çatallandığında rehber metinleri otomatik uyarlanır.
    * @param {Object} [state] - Editör durum nesnesi
    * @returns {Object} Kılavuz bağlamı
    */
   function buildSecretsGuideContext(state) {
     const st = state || SBS.state || {};
-    let domain = 'salihberatyercel.info.tr';
+    const pubStatus = (SBS.persistence && SBS.persistence.publishStatus) || {};
+    const ac = pubStatus.automationConfig || (SBS.persistence && SBS.persistence.automationConfigStatus) || {};
+    const pubSum = (ac && ac.publicSummary && typeof ac.publicSummary === 'object') ? ac.publicSummary : {};
+
+    let domain = (st.site && st.site.domain) ? String(st.site.domain).trim() : 'salihberatyercel.info.tr';
     try {
       if (SBS.generator && typeof SBS.generator.buildSiteRouteTable === 'function') {
         const rt = SBS.generator.buildSiteRouteTable(st);
@@ -35,15 +41,28 @@ window.SalihBeratStudio.registerModule('guides/secrets-guide-content', function 
     } catch (e) {
       domain = 'salihberatyercel.info.tr';
     }
-    const repoUrl = (st.about && st.about.sourceCode && st.about.sourceCode.repoUrl)
-      ? String(st.about.sourceCode.repoUrl).trim()
-      : 'https://github.com/salihberatyercel/salihberatyercel.info.tr';
-    const webRoot = '/var/www/' + domain + '/html';
+    domain = String(domain || 'salihberatyercel.info.tr').trim().toLowerCase() || 'salihberatyercel.info.tr';
+
+    const repoUrl = (st.site && st.site.publicRepoUrl && String(st.site.publicRepoUrl).trim())
+      || (pubSum.githubPublicRepoUrl && String(pubSum.githubPublicRepoUrl).trim())
+      || 'https://github.com/salihberatyercel/salihberatyercel.info.tr';
+
+    const defaultWebRoot = '/var/www/' + domain + '/html';
+    const cfgWebRoot = (pubSum.webRoot && typeof pubSum.webRoot === 'string') ? pubSum.webRoot.trim() : '';
+    const webRoot = (cfgWebRoot && (domain === 'salihberatyercel.info.tr' || cfgWebRoot.indexOf(domain) !== -1))
+      ? cfgWebRoot
+      : defaultWebRoot;
+
+    const sshUser = (pubSum.sshUser && typeof pubSum.sshUser === 'string' && pubSum.sshUser.trim())
+      ? pubSum.sshUser.trim()
+      : 'root';
+
     const slugPrefix = domain.replace(/[^a-zA-Z0-9_-]/g, '').split('.')[0] || 'salihberatyercel';
     return {
       domain,
       repoUrl,
       webRoot,
+      sshUser,
       slugPrefix
     };
   }
@@ -55,10 +74,12 @@ window.SalihBeratStudio.registerModule('guides/secrets-guide-content', function 
    * @returns {Array<Object>} Kanal grupları dizisi
    */
   function buildSecretsFieldGroups(ctx) {
-    const domain = ctx.domain;
-    const repoUrl = ctx.repoUrl;
-    const webRoot = ctx.webRoot;
-    const slugPrefix = ctx.slugPrefix;
+    const safeCtx = ctx || buildSecretsGuideContext(SBS.state);
+    const domain = safeCtx.domain;
+    const repoUrl = safeCtx.repoUrl;
+    const webRoot = safeCtx.webRoot;
+    const sshUser = safeCtx.sshUser || 'root';
+    const slugPrefix = safeCtx.slugPrefix;
 
     return [
       {
@@ -66,7 +87,7 @@ window.SalihBeratStudio.registerModule('guides/secrets-guide-content', function 
         title: '1. GitHub Otomatik Senkronizasyon (Açık Kaynak Depo)',
         badge: 'sensitive.githubSync',
         description:
-          'Üst çubuktaki "Yayınla" veya "GitHub ile Şimdi Eşitle" çalıştığında, açık kaynak kod ve kalıcı kent dosyalarını sürüm numaralı commit ile GitHub deponuza (' + repoUrl + ') aktarmak için kullanılır. HTTPS için Erişim Belirteci (PAT) VEYA SSH için Deploy Key yolundan yalnızca birini girmeniz yeterlidir.',
+          'Üst çubuktaki "Yayınla" veya Çıktı & Yayın sekmesindeki "GitHub ile Şimdi Eşitle" çalıştığında, açık kaynak proje kodunu ve politika notlarını sürüm numaralı commit ile GitHub deponuza (' + repoUrl + ') aktarmak için kullanılır. HTTPS için Erişim Belirteci (PAT) VEYA SSH için Deploy Key yolundan yalnızca birini girmeniz yeterlidir.',
         fields: [
           {
             section: 'githubSync',
@@ -84,7 +105,7 @@ window.SalihBeratStudio.registerModule('guides/secrets-guide-content', function 
               steps: [
                 'GitHub hesabınıza giriş yapın; sağ üstteki profil simgenize tıklayıp **Settings** (Ayarlar) ekranını açın.',
                 'Sol menünün en altından **Developer settings → Personal access tokens → Fine-grained tokens** yoluna girin.',
-                '**Generate new token** düğmesine basın; belirtece anlaşılır bir ad (ör. {{sby-yayin}}) ve sınırlı bir geçerlilik süresi (ör. 90 gün) seçin.',
+                '**Generate new token** düğmesine basın; belirtece anlaşılır bir ad (ör. {{' + slugPrefix + '-yayin}}) ve sınırlı bir geçerlilik süresi (ör. 90 gün) seçin.',
                 '**Repository access** bölümünde kesinlikle **Only select repositories** seçeneğini işaretleyip yalnızca kendi açık kaynak deponuzu ({{' + domain + '}}) seçin.',
                 '**Permissions → Repository permissions** altında **Contents → Read and write** (Metadata otomatik Read-only olur) ve ilk tam kapsamlı yüklemede ya da {{.github/workflows/}} dosyaları değiştiğinde GitHub’ın {{without \'workflow\' scope}} reddine takılmamak için **Workflows → Read and write** iznini verin; başka hesap/depo yetkisi açmayın.',
                 '**Generate token** düğmesine basın, ekranda tek seferlik gösterilen {{github_pat_...}} değerini kopyalayıp yukarıdaki alana yapıştırın ve **Bilgileri enjekte et** düğmesine tıklayın.'
@@ -92,7 +113,7 @@ window.SalihBeratStudio.registerModule('guides/secrets-guide-content', function 
               format:
                 'Genellikle {{github_pat_}} ile başlayan, boşluk ve satır sonu içermeyen en az 12 karakterlik tek satırlık belirteç.',
               securityNote:
-                'Klasik sınırsız (classic repo) belirteç yerine mutlaka tek depoya kısıtlı Fine-Grained PAT kullanın. İlk tam kapsamlı gönderimde depo {{.github/workflows/ci.yml}} ve {{release.yml}} içerdiği için **Contents: Read and write** ile birlikte **Workflows: Read and write** gereklidir; ilk kurulumdan sonra workflow dosyalarını değiştirmeyecekseniz en az ayrıcalık için Workflows iznini sonradan kapatabilirsiniz (isteğe bağlı **Depo Korumasını Denetle** düğmesi rutin yayından ayrıdır ve ek Administration izni ister). Belirteç süresi dolduğunda aynı ekrandan yenileyip tekrar enjekte edebilirsiniz; asla ekran görüntüsü veya mesajla paylaşmayın.'
+                'Klasik sınırsız (classic repo) belirteç yerine mutlaka tek depoya kısıtlı Fine-Grained PAT kullanın. İlk tam kapsamlı gönderimde depo {{.github/workflows/ci.yml}} ve {{release.yml}} içerdiği için **Contents: Read and write** ile birlikte **Workflows: Read and write** gereklidir; ilk kurulumdan sonra workflow dosyalarını değiştirmeyecekseniz en az ayrıcalık için Workflows iznini sonradan kapatabilirsiniz (isteğe bağlı **GitHub Depo Korumasını Denetle** düğmesi rutin yayından ayrıdır ve ek Administration izni ister). Belirteç süresi dolduğunda aynı ekrandan yenileyip tekrar enjekte edebilirsiniz; asla ekran görüntüsü veya mesajla paylaşmayın.'
             }
           },
           {
@@ -107,13 +128,13 @@ window.SalihBeratStudio.registerModule('guides/secrets-guide-content', function 
             formatHint: 'Proje klasörü DIŞINDA, chmod 600 izinli özel SSH anahtarının mutlak (/...) veya ~/... yolu.',
             guide: {
               purpose:
-                'HTTPS belirteci (PAT) yerine parola/süre yönetimi gerektirmeyen SSH protokolüyle GitHub deposuna push yapmak isteyen gönüllü editörler veya Debian 13 sunucular içindir.',
+                'HTTPS belirteci (PAT) yerine parola/süre yönetimi gerektirmeyen SSH protokolüyle GitHub deposuna push yapmak isteyen kullanıcılar veya Debian 13 sunucular içindir.',
               steps: [
                 'Bilgisayarınızda proje klasörünün DIŞINDA yeni bir anahtar çifti üretin: {{ssh-keygen -t ed25519 -f ~/.ssh/' + slugPrefix + '_github_ed25519 -C "github-deploy"}}',
                 'Özel anahtarın izinlerini kilitleyin: {{chmod 600 ~/.ssh/' + slugPrefix + '_github_ed25519}}',
                 'Açık anahtarın içeriğini görüntüleyip kopyalayın: {{cat ~/.ssh/' + slugPrefix + '_github_ed25519.pub}}',
                 'GitHub deponuzda **Settings → Deploy keys → Add deploy key** ekranını açın, açık anahtarı (.pub) yapıştırın ve **Allow write access** kutucuğunu işaretleyip kaydedin.',
-                'Editördeki bu alana açık anahtarın değil, **özel anahtar dosyasının yolunu** (ör. {{~/.ssh/' + slugPrefix + '_github_ed25519}}) yazın; **Çıktı & Yayın → Kamusal Otomasyon Ayarlarını Düzenle** (veya {{otomasyon-ayarlari.json}}) içindeki {{remoteUrl}} değerinin de {{git@github.com:...}} biçiminde olduğundan emin olun.'
+                'Editördeki bu alana açık anahtarın değil, **özel anahtar dosyasının yolunu** (ör. {{~/.ssh/' + slugPrefix + '_github_ed25519}}) yazın; **Çıktı & Yayın → Kamusal Otomasyon Ayarları (otomasyon-ayarlari.json)** içindeki **GitHub Uzak Depo URL** değerinin de {{git@github.com:...}} biçiminde olduğundan emin olun.'
               ],
               format:
                 'Mutlak ({{/home/...}}) veya ev dizini ({{~/.ssh/...}}) dosya yolu. Anahtarın içeriğini değil, dosya yolunu girin.',
@@ -152,7 +173,7 @@ window.SalihBeratStudio.registerModule('guides/secrets-guide-content', function 
         title: '2. Cloudflare Kenar Önbelleği (Otomatik Purge Everything)',
         badge: 'sensitive.cloudflare',
         description:
-          'Site güncellendiğinde Cloudflare kenar sunucularındaki eski HTML önbelleğini otomatik temizler; ziyaretçiler yeni Salih Berat YERCEL dosyalarını beklemeden görür ve ev interneti/512 MB sunucu upload kapasitesi korunur. Cloudflare kullanmıyorsanız her iki alanı da boş bırakabilirsiniz.',
+          'Site güncellendiğinde Cloudflare kenar sunucularındaki eski HTML önbelleğini otomatik temizler; ziyaretçiler güncel politika notlarını beklemeden görür ve sunucu/ev interneti upload kapasitesi korunur. Cloudflare kullanmıyorsanız her iki alanı da boş bırakabilirsiniz.',
         fields: [
           {
             section: 'cloudflare',
@@ -192,7 +213,7 @@ window.SalihBeratStudio.registerModule('guides/secrets-guide-content', function 
             formatHint: 'Boşluksuz, yalnızca Zone → Cache Purge → Purge yetkisine sahip kısıtlı API Token.',
             guide: {
               purpose:
-                '**Yayınla**, {{./yayinla.sh}} veya **Çıktı & Yayın → Önbelleği Şimdi Temizle** çalıştığında (ya da **Kamusal Otomasyon Ayarlarını Düzenle** üzerinden açıkça açıldıysa **Son Hal Test** sonrasında) Cloudflare API v4 üzerinden yalnızca ilgili alan adının kenar önbelleğini temizler.',
+                '**Yayınla**, {{./yayinla.sh}} veya **Çıktı & Yayın → Önbelleği Şimdi Temizle** çalıştığında (ya da **Kamusal Otomasyon Ayarları** üzerinden açıkça açıldıysa **Son Hal Test** sonrasında) Cloudflare API v4 üzerinden yalnızca ilgili alan adının kenar önbelleğini temizler.',
               steps: [
                 'Cloudflare panelinde sağ üstteki profil simgesinden **My Profile → API Tokens** sayfasını açın ve **Create Token** düğmesine basın.',
                 'Üstteki **Token name** kutusuna anlaşılır bir ad yazın (ör. {{' + slugPrefix + '-cache-purge}}).',
@@ -215,7 +236,7 @@ window.SalihBeratStudio.registerModule('guides/secrets-guide-content', function 
         title: '3. Canlı Sunucu Dağıtımı (SSH/rsync, Deploy Agent veya Yerel Kök)',
         badge: 'sensitive.serverDeploy',
         description:
-          'Üretilen %100 Zero-JS statik site dosyalarını (son-hal/) kendi Debian 13 (Rock Pi S D4) sunucunuza veya web kökünüze tek tıkla aktarmak içindir. Yalnızca kullandığınız tek bir yöntemin alanlarını doldurmanız yeterlidir (ör. sadece SSH/rsync kullanıyorsanız agentUrl ve localWebRoot boş kalabilir). Dikkat: SSH kullanıcısı (varsayılan: yayinci — ör. root kullanıyorsanız değiştirmeniz gerekir), SSH portu ve webRoot dizini gizli olmadığı için "Çıktı & Yayın → Kamusal Otomasyon Ayarlarını Düzenle" panelinden ayarlanır.',
+          'Üretilen %100 Zero-JS statik site dosyalarını (son-hal/) kendi Debian 13 (512 MB RAM) sunucunuza veya web kökünüze tek tıkla aktarmak içindir. Yalnızca kullandığınız tek bir yöntemin alanlarını doldurmanız yeterlidir (ör. sadece SSH/rsync kullanıyorsanız agentUrl ve localWebRoot boş kalabilir). Dikkat: SSH kullanıcısı (aktif: ' + sshUser + '), SSH portu ve webRoot dizini gizli olmadığı için "Çıktı & Yayın → Kamusal Otomasyon Ayarları (otomasyon-ayarlari.json)" kartından ayarlanır.',
         fields: [
           {
             section: 'serverDeploy',
@@ -229,12 +250,12 @@ window.SalihBeratStudio.registerModule('guides/secrets-guide-content', function 
             formatHint: 'Yalnızca IPv4/IPv6 adresi veya alan adı; tire (-) ile başlayamaz, boşluk içeremez.',
             guide: {
               purpose:
-                'Tek tık **Yayınla** ve {{./yayinla.sh}} komutlarının rsync/SSH üzerinden bağlanacağı canlı web sunucusunun adresini belirler. SSH kullanıcı adı (varsayılan: {{yayinci}}), SSH portu (varsayılan: {{22}}) ve sunucu web kökü ({{' + webRoot + '}}) gizli olmadığı için **Çıktı & Yayın → Kamusal Otomasyon Ayarlarını Düzenle (otomasyon-ayarlari.json)** panelinden yönetilir.',
+                'Tek tık **Yayınla** ve {{./yayinla.sh}} komutlarının rsync/SSH üzerinden bağlanacağı canlı web sunucusunun adresini belirler. SSH kullanıcı adı (aktif: {{' + sshUser + '}}), SSH portu (varsayılan: {{22}}) ve sunucu web kökü ({{' + webRoot + '}}) gizli olmadığı için **Çıktı & Yayın → Kamusal Otomasyon Ayarları (otomasyon-ayarlari.json)** açılır kartından yönetilir.',
               steps: [
                 'Kendi VPS / Debian 13 sunucunuzun yönetim panelinden (veya sunucuda {{hostname -I}} / yerel ağ yönlendiricinizden) SSH erişim IP adresini ya da yalnızca SSH için tanımlı alan adını öğrenin.',
-                'Sunucuya {{yayinci}} yerine {{root}} veya başka bir kullanıcıyla bağlanıyorsanız **Çıktı & Yayın → Kamusal Otomasyon Ayarlarını Düzenle (otomasyon-ayarlari.json)** açılır kutusunu açıp **SSH Kullanıcısı** (ve gerekirse **SSH Portu** / **Sunucu Web Kök Dizini**) alanını güncelleyerek **Kamusal Ayarları Kaydet** düğmesine basın.',
+                'Sunucuya farklı bir kullanıcıyla ({{root}}, {{yayinci}} veya özel kullanıcı) bağlanıyorsanız **Çıktı & Yayın → Kamusal Otomasyon Ayarları (otomasyon-ayarlari.json)** kartını açıp **SSH Kullanıcısı** (ve gerekirse **SSH Port** / **Sunucu Web Kökü**) alanını güncelleyerek **Kamusal Ayarları Kaydet** düğmesine basın.',
                 'İlk yayından önce sunucuda hedef web kök dizininin mevcut olduğunu doğrulayın; yoksa sunucuda {{mkdir -p ' + webRoot + ' && chmod 755 /var/www/' + domain + ' ' + webRoot + '}} komutunu çalıştırın (aksi halde {{rsync kod 11 — No such file or directory}} hatası alırsınız).',
-                'Terminalden {{ssh <SSH_KULLANICISI>@<SUNUCU_ADRESI>}} (ör. {{ssh root@<SUNUCU_ADRESI>}} veya {{ssh yayinci@<SUNUCU_ADRESI>}}) ile parolasız/anahtarlı bağlantının çalıştığını doğrulayın.',
+                'Terminalden {{ssh ' + sshUser + '@<SUNUCU_ADRESI>}} ile parolasız/anahtarlı bağlantının çalıştığını doğrulayın.',
                 'Yalnızca sunucu adresini/IP’sini (kullanıcı adı veya port olmadan) yukarıdaki alana yazıp enjekte edin.'
               ],
               format:
@@ -259,8 +280,8 @@ window.SalihBeratStudio.registerModule('guides/secrets-guide-content', function 
               steps: [
                 'Yerel bilgisayarınızda yeni bir SSH anahtarı üretin: {{ssh-keygen -t ed25519 -f ~/.ssh/' + slugPrefix + '_sunucu_ed25519 -C "site-yayin"}}',
                 'İzni sıkılaştırın: {{chmod 600 ~/.ssh/' + slugPrefix + '_sunucu_ed25519}}',
-                'Açık anahtarı sunucudaki SSH kullanıcınıza kopyalayın (ör. {{yayinci}} veya {{root}}): {{ssh-copy-id -i ~/.ssh/' + slugPrefix + '_sunucu_ed25519.pub <SSH_KULLANICISI>@<SUNUCU_ADRESI>}}',
-                'Kullanıcı adınız {{yayinci}} değilse **Çıktı & Yayın → Kamusal Otomasyon Ayarlarını Düzenle** panelindeki **SSH Kullanıcısı** alanını aynı kullanıcıya eşitleyip kaydedin.',
+                'Açık anahtarı sunucudaki SSH kullanıcınıza kopyalayın (ör. {{' + sshUser + '}}): {{ssh-copy-id -i ~/.ssh/' + slugPrefix + '_sunucu_ed25519.pub ' + sshUser + '@<SUNUCU_ADRESI>}}',
+                '**Çıktı & Yayın → Kamusal Otomasyon Ayarları (otomasyon-ayarlari.json)** kartındaki **SSH Kullanıcısı** alanının aynı kullanıcıya eşit olduğunu doğrulayıp kaydedin.',
                 'Yukarıdaki alana özel anahtarın dosya yolunu (ör. {{~/.ssh/' + slugPrefix + '_sunucu_ed25519}}) yazıp enjekte edin.'
               ],
               format:
@@ -405,9 +426,8 @@ window.SalihBeratStudio.registerModule('guides/secrets-guide-content', function 
             type: 'list',
             ordered: false,
             items: [
-              '**Kamusal kayıt vs. özel hayatın korunması:** Kent sorunu dosyalarında, haberlerde ve saha gözlemlerinde kamusal hesap verebilirlik için yalnızca **sorumlu kamu kurumu, tarihli resmî açıklama, açık kaynak bağlantısı ve ölçülebilir veri** yayımlanır. Bireylerin gerekçesiz kişisel verileri, vatandaşların telefon/e-posta/ikamet adresleri, 11 haneli T.C. kimlik numaraları veya kişi/araç plakası ve özel konum mahremiyetini açığa çıkaran bilgiler kamusal sayfalara girilmez.',
-              '**Otobüs saha gözlemlerinde otomatik PII süzgeci:** **Etkinlikler** sekmesinden çevrimdışı CSV/TSV saha gözlemi aktarırken e-posta, telefon, T.C. kimlik ve adres sütunları/satır içi ifadeleri editör tarafından otomatik dışlanır veya maskelenir; statik HTML çıktısına yalnızca anonimleştirilmiş gözlemler yazılır.',
-              '**Yalnızca yerel 0600 dosya ve sızdırmazlık:** Bu sayfadan girilen 11 teknik erişim bilgisi (sunucu IP’si, SSH yolu, tokenlar) yalnızca bilgisayarınızdaki {{otomasyon-ayarlari.yerel.json}} ({{.gitignore}} + {{chmod 600}}) dosyasına atomik JSON kaçışıyla yazılır; {{localStorage}}, {{sessionStorage}}, {{IndexedDB}}, tarayıcı konsolu, takip edilen {{otomasyon-ayarlari.json}} veya %100 Zero-JS {{son-hal/}} çıktısına **asla** aktarılmaz.',
+              '**Kamusal yayıncılık vs. kişisel mahremiyet:** Politika notlarında, kaynaklarda ve iletişim bölümünde yalnızca kamuya açık, doğrulanabilir bilgiler ve kasıtlı paylaşılan iletişim bağlantıları yayımlanır. Üçüncü kişilerin rızasız kişisel verileri, özel telefon/ikamet bilgileri veya özel altyapı adresleri kamusal sayfalara girilmez.',
+              '**Yalnızca yerel 0600 dosya ve sızdırmazlık:** Bu sayfadan girilen 11 teknik erişim bilgisi (sunucu IP’si, SSH yolu, tokenlar) yalnızca bilgisayarınızdaki {{otomasyon-ayarlari.yerel.json}} ({{.gitignore}} + {{chmod 600}}) dosyasına atomik JSON kaçışıyla yazılır; {{SBS.state}}, {{localStorage}}, {{sessionStorage}}, {{IndexedDB}}, tarayıcı konsolu, takip edilen {{otomasyon-ayarlari.json}} veya %100 Zero-JS {{son-hal/}} çıktısına **asla** aktarılmaz.',
               '**En az ayrıcalık ilkesi:** GitHub için yalnızca tek depoya sınırlı *Fine-Grained PAT* (veya proje dışı {{chmod 600}} SSH Deploy Key), Cloudflare için yalnızca *Zone → Cache Purge → Purge* izinli özel token kullanın.'
             ]
           },

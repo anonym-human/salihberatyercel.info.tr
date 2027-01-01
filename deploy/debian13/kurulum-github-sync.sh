@@ -2,7 +2,7 @@
 # Debian 13 (Trixie) / Rock Pi S D4 — Çoklu Alan Adı GitHub Otomatik Senkronizasyon Kurulumu (V7.0.0)
 # Kullanım:
 #   sudo bash deploy/debian13/kurulum-github-sync.sh salihberatyercel.info.tr yayinci
-#   sudo bash deploy/debian13/kurulum-github-sync.sh diger-mahalle.org.tr yayinci
+#   sudo bash deploy/debian13/kurulum-github-sync.sh diger-site.info.tr yayinci
 set -euo pipefail
 
 if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then

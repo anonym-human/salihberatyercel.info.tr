@@ -47,7 +47,7 @@ window.SalihBeratStudio.registerModule('tabs/tab-publish', function (SBS) {
     const pageCount = routeTable.allPages.length + 1; // +404.html
 
     const deployMethod = pubSum.deployMethod || 'auto';
-    const sshUser = pubSum.sshUser || 'yayinci';
+    const sshUser = pubSum.sshUser || 'root';
     const sshPort = Number(pubSum.sshPort) || 22;
     const webRoot = pubSum.webRoot || '/var/www/salihberatyercel.info.tr/html';
     const ghEnabled = pubSum.githubSyncEnabled !== false;
@@ -137,6 +137,25 @@ window.SalihBeratStudio.registerModule('tabs/tab-publish', function (SBS) {
         </div>
         <div id="publishPipelineStages" style="margin-top:8px;">
           ${lastResult ? renderPublishStagePillsHtml(lastResult) : ''}
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div class="card-box-header">
+          <span>Bağımsız Kanal İşlemleri ve Kılavuzlar</span>
+          <span class="history-badge">Cloudflare • GitHub • Deploy</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="btn-sm btn-secondary" id="cloudflarePurgeNowBtn" onclick="triggerCloudflarePurgeNow()">Önbelleği Şimdi Temizle</button>
+          <button type="button" class="btn-sm btn-secondary" id="githubSyncNowBtn" onclick="triggerGithubSyncNow()">GitHub ile Şimdi Eşitle</button>
+          <button type="button" class="btn-sm btn-secondary" onclick="openDeployModal()">Özel Deploy Uç Noktası</button>
+          <button type="button" class="btn-sm btn-secondary" onclick="openPublishGuide('cloudflared-tunel')">Debian 13 &amp; Cloudflared Kılavuzu</button>
+        </div>
+        <div id="cloudflarePurgeStatus" class="son-hal-inline-status" role="status" aria-live="polite" style="margin-top:8px;">
+          ${escapeHtml((SBS.persistence.lastCloudflarePurge && SBS.persistence.lastCloudflarePurge.message) || 'Cloudflare kenar önbelleği yayın sonrası otomatik temizlenir; gerekirse buradan anlık temizleyebilirsiniz.')}
+        </div>
+        <div id="githubSyncStatus" class="son-hal-inline-status" role="status" aria-live="polite" style="margin-top:6px;">
+          ${escapeHtml((SBS.persistence.lastGithubSync && SBS.persistence.lastGithubSync.message) || 'GitHub senkronizasyonu allowlist ve sıfır-sızıntı kapısıyla çalışır.')}
         </div>
       </div>
 

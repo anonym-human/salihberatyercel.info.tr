@@ -40,3 +40,12 @@ Dosya boyutu **100 KB (`102400` bayt)** sınırına ulaştığında veya yeni ka
 - **Açıklama:**
   Ana sayfada seçili notlar ile iletişim şeridi arasına Zero-JS ve Schema.org ItemList uyumlu 'Yönettiğim Web Siteleri' (#yonettigim-siteler) bölümü eklendi. Varsayılan olarak https://karapurcekmahallesi.org.tr kartı tanımlandı; editördeki Kimlik & Portre sekmesinden göster/gizle, başlık, site ekleme/düzenleme/silme kontrolleri sağlandı. Geriye uyumlu state.js göçü ve 4 SSoT V1.2.0 güncellemesi tamamlandı.
 <!-- SBY-ENTRY-END id="CHG-000004" -->
+
+<!-- SBY-ENTRY-START id="CHG-000005" seq="5" version="V1.2.1" timestamp="2027-01-01T15:42:01Z" kind="HYBRID" author="Salih Berat YERCEL Editör (Otomatik Yayın)" -->
+## [CHG-000005] V1.2.1 — 2027-01-01T15:42:01Z (HYBRID)
+- **Özet:** Proje kaynakları güncellendi (9 dosya)
+- **Yazar:** Salih Berat YERCEL Editör (Otomatik Yayın)
+- **Etkilenen Dosyalar:** `Editör.html`, `README.md`, `css/publish-guide.css`, `deploy/debian13/kurulum-github-sync.sh`, `js/guides/publish-guide-content.js`, `js/guides/publish-guide-ui.js`, `js/guides/secrets-guide-content.js`, `js/tabs/tab-publish.js`, `tests/test_debian13_and_ci.py`
+- **Açıklama:**
+  Editörden tek tık otomatik yayın ile 9 dosya güncellendi (+0 eklendi, ~9 güncellendi, -0 silindi).
+<!-- SBY-ENTRY-END id="CHG-000005" -->
