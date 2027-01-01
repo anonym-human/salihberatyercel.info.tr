@@ -68,3 +68,13 @@ Dosya boyutu **100 KB (`102400` bayt)** sınırına ulaştığında veya yeni ka
   Editörden tek tık otomatik yayın ile 4 dosya güncellendi (+0 eklendi, ~4 güncellendi, -0 silindi).
   Öne çıkan değişiklikler: Sayfa: 404 Sayfa Bulunamadı (404.html); Sayfa: Ana Sayfa (Kimlik ve Portre) (index.html); Sayfa: Politika ve Düşünce Notları (notlar.html).
 <!-- SBY-ENTRY-END id="CHG-000007" -->
+
+<!-- SBY-ENTRY-START id="CHG-000008" seq="8" version="V1.2.4" timestamp="2027-01-01T17:08:30Z" kind="CONTENT" author="Salih Berat YERCEL Editör (Otomatik Yayın)" -->
+## [CHG-000008] V1.2.4 — 2027-01-01T17:08:30Z (CONTENT)
+- **Özet:** Ana Sayfa (Kimlik ve Portre) güncellendi
+- **Yazar:** Salih Berat YERCEL Editör (Otomatik Yayın)
+- **Etkilenen Dosyalar:** `son-hal/index.html`
+- **Açıklama:**
+  Editörden tek tık otomatik yayın ile 1 dosya güncellendi (+0 eklendi, ~1 güncellendi, -0 silindi).
+  Öne çıkan değişiklikler: Sayfa: Ana Sayfa (Kimlik ve Portre) (index.html).
+<!-- SBY-ENTRY-END id="CHG-000008" -->

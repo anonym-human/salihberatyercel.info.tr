@@ -174,7 +174,7 @@ window.SalihBeratStudio.registerModule('core/defaults', function (SBS) {
       url: 'http://127.0.0.1:8765/deploy',
       token: ''
     },
-    __editorMeta: { version: 'V1.2.3', revision: 1, savedAt: 0, activeTab: 'tab-profile', currentPreviewPage: 'ana-sayfa', currentPreviewAnchor: '', viewport: 'desktop' }
+    __editorMeta: { version: 'V1.2.4', revision: 1, savedAt: 0, activeTab: 'tab-profile', currentPreviewPage: 'ana-sayfa', currentPreviewAnchor: '', viewport: 'desktop' }
   };
 
   SBS.assets.DEFAULT_STATE = DEFAULT_STATE;
