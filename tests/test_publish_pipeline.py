@@ -1,4 +1,5 @@
 import os
+import re
 import tempfile
 import unittest
 
@@ -6,10 +7,13 @@ import publish_pipeline as pp
 
 
 class TestPublishPipeline(unittest.TestCase):
-    def test_four_ssot_version_anchors_match_v1_2_0(self):
+    def test_four_ssot_version_anchors_are_consistent(self):
         res = pp.verify_project_version_anchors(root_dir=pp.ROOT_DIR)
         self.assertTrue(res['ok'], msg=f'Version anchor mismatches: {res}')
-        self.assertEqual(res['version'], 'V1.2.0')
+        self.assertEqual(res['anchorsCount'], 10)
+        self.assertEqual(res['mismatches'], [])
+        self.assertRegex(res['version'], r'^V\d+\.\d+\.\d+$')
+        self.assertEqual(res['version'], pp.detect_project_version(pp.ROOT_DIR))
 
     def test_local_copy_deploy_copies_clean_files_and_prunes_orphans(self):
         with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:

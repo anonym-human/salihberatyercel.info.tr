@@ -78,3 +78,12 @@ Dosya boyutu **100 KB (`102400` bayt)** sınırına ulaştığında veya yeni ka
   Editörden tek tık otomatik yayın ile 1 dosya güncellendi (+0 eklendi, ~1 güncellendi, -0 silindi).
   Öne çıkan değişiklikler: Sayfa: Ana Sayfa (Kimlik ve Portre) (index.html).
 <!-- SBY-ENTRY-END id="CHG-000008" -->
+
+<!-- SBY-ENTRY-START id="CHG-000009" seq="9" version="V1.2.5" timestamp="2027-01-01T17:19:42Z" kind="HYBRID" author="Salih Berat YERCEL Editör (Otomatik Yayın)" -->
+## [CHG-000009] V1.2.5 — 2027-01-01T17:19:42Z (HYBRID)
+- **Özet:** Proje kaynakları güncellendi (1 dosya)
+- **Yazar:** Salih Berat YERCEL Editör (Otomatik Yayın)
+- **Etkilenen Dosyalar:** `tests/test_publish_pipeline.py`
+- **Açıklama:**
+  Editörden tek tık otomatik yayın ile 1 dosya güncellendi (+0 eklendi, ~1 güncellendi, -0 silindi).
+<!-- SBY-ENTRY-END id="CHG-000009" -->
