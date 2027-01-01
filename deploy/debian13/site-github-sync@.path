@@ -1,0 +1,17 @@
+[Unit]
+Description=%i Statik Site Değişiklik İzleyici (GitHub Otomatik Senkron — Ayrı Dal / Tek Yazıcı)
+Documentation=https://%i/#iletisim
+# UYARI: Yerel editör `project` kipinde ana deponun `main` dalını yönetiyorsa bu .path birimini
+# aynı depo + `main` dalına bağlamayın! `/etc/static-sites/%i/github-sync.env` içinde
+# GITHUB_SYNC_BRANCH=static-site (ayrı dağıtım dalı) veya yalnızca statik siteye ait ayrı depo kullanın.
+
+[Path]
+# systemd .path özyinelemeli değildir; statik site kökünün yanı sıra assets/ alt dizini de açıkça izlenir.
+PathModified=/var/www/%i/html
+PathChanged=/var/www/%i/html
+PathModified=/var/www/%i/html/assets
+PathChanged=/var/www/%i/html/assets
+Unit=site-github-sync@%i.service
+
+[Install]
+WantedBy=multi-user.target

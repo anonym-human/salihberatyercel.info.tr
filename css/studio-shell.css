@@ -1,0 +1,482 @@
+/* =========================================================================
+ * SALİH BERAT YERCEL STÜDYO (V1.0.0) — STÜDYO KABUĞU VE YERLEŞİM STİLLERİ
+ * - Üst stüdyo çubuğu, görünüm boyutu değiştirici, sol panel 7'li sekme ızgarası,
+ *   sağ çok sayfalı önizleme çubuğu, aydınlık önizleme çerçevesi ve duyarlı kurallar.
+ * ========================================================================= */
+
+.studio-bar {
+  min-height: 56px;
+  background: var(--studio-bar);
+  border-bottom: 1px solid var(--studio-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 16px;
+  gap: 12px;
+  z-index: 100;
+  flex-shrink: 0;
+}
+
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--studio-font-mono);
+  font-weight: 800;
+  font-size: 13px;
+  color: var(--studio-text);
+  white-space: nowrap;
+}
+
+/* [V1.1.0]: SBY monogram logosu editör üst çubuğundan kaldırıldığı için kullanılmayan `.studio-brand-logo` kuralı temizlendi. */
+
+/* [TESPİT EDİLEN SÜRÜM: V1.0.4] -> [DÜZELTİLEN SÜRÜM: V2.0.0]
+ * (a) Hata ve Gerçek Hayat Etkisi: Üst çubuktaki '999px' hap rozetler ve emoji durum işaretleri jenerik görünüm ve görsel tutarsızlık üretiyordu.
+ * (b) Uygulanan Çözüm: Keskin '3px' etiketler ve saf CSS geometrik durum noktası ('::before') ile kurumsal ciddiyet sağlandı. */
+.brand-badge-tag {
+  background: var(--studio-accent);
+  border: 1px solid var(--studio-border-strong);
+  color: #ffffff;
+  padding: 3px 9px;
+  border-radius: 3px;
+  font-family: var(--studio-font-sans);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.autosave-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid var(--studio-border);
+  background: var(--studio-input);
+  color: var(--studio-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.autosave-pill::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--studio-muted);
+  flex-shrink: 0;
+}
+
+.autosave-pill:hover {
+  border-color: var(--studio-accent);
+  color: var(--studio-text);
+}
+
+.autosave-pill.status-saved {
+  border-color: var(--studio-emerald);
+  color: var(--studio-emerald-ink);
+}
+.autosave-pill.status-saved::before {
+  background: var(--studio-emerald);
+}
+
+.autosave-pill.status-saving {
+  border-color: var(--studio-accent);
+  color: var(--studio-accent-ink);
+}
+.autosave-pill.status-saving::before {
+  background: var(--studio-accent);
+}
+
+.autosave-pill.status-dirty {
+  border-color: var(--studio-amber);
+  color: var(--studio-amber-ink);
+}
+.autosave-pill.status-dirty::before {
+  background: var(--studio-amber);
+}
+
+.autosave-pill.status-error {
+  border-color: var(--studio-danger);
+  color: var(--studio-danger-ink);
+}
+.autosave-pill.status-error::before {
+  background: var(--studio-danger);
+}
+
+/* Görünüm Boyutu Değiştirici */
+.viewport-switcher {
+  display: flex;
+  background: var(--studio-input);
+  padding: 3px;
+  border-radius: var(--studio-radius);
+  border: 1px solid var(--studio-border);
+  gap: 2px;
+}
+
+.vp-btn {
+  background: transparent;
+  border: none;
+  color: var(--studio-muted);
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: 3px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.vp-btn.active {
+  background: var(--studio-accent);
+  color: #ffffff;
+}
+
+.vp-btn:hover:not(.active) {
+  color: var(--studio-text);
+}
+
+/* Üst Çubuk Eylem Butonları */
+.studio-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.action-btn {
+  background: var(--studio-input);
+  border: 1px solid var(--studio-border);
+  color: var(--studio-text);
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: var(--studio-radius);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+
+.action-btn:hover {
+  border-color: var(--studio-accent);
+  color: var(--studio-accent-ink);
+}
+
+.action-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.action-btn.son-hal-btn {
+  background: var(--studio-blue-soft);
+  border: 1px solid var(--studio-blue);
+  color: var(--studio-blue-ink);
+}
+
+.action-btn.son-hal-btn:hover:not(:disabled) {
+  background: var(--studio-blue);
+  border-color: var(--studio-blue-ink);
+  color: #ffffff;
+}
+
+.action-btn.primary {
+  background: var(--studio-emerald);
+  border: 1px solid var(--studio-emerald-ink);
+  color: #ffffff;
+}
+
+.action-btn.primary:hover {
+  background: var(--studio-emerald-hover);
+  border-color: var(--studio-emerald-ink);
+  color: #ffffff;
+}
+
+.action-btn.publish-primary-btn {
+  background: var(--studio-emerald);
+  border: 1px solid var(--studio-emerald-ink);
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.action-btn.publish-primary-btn:hover:not(:disabled) {
+  background: var(--studio-emerald-hover);
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+.action-btn.amber {
+  background: var(--studio-amber-soft);
+  border: 1px solid var(--studio-amber);
+  color: var(--studio-amber-ink);
+}
+
+.action-btn.amber:hover {
+  background: var(--studio-amber);
+  border-color: var(--studio-amber-ink);
+  color: #ffffff;
+}
+
+.action-btn.linked {
+  background: var(--studio-emerald-soft);
+  border: 1px solid var(--studio-emerald);
+  color: var(--studio-emerald-ink);
+}
+
+.action-btn.linked:hover {
+  background: var(--studio-emerald);
+  border-color: var(--studio-emerald-ink);
+  color: #ffffff;
+}
+
+/* Ana Çalışma Alanı */
+.workspace {
+  display: flex;
+  flex: 1;
+  height: calc(100vh - 56px);
+  overflow: hidden;
+}
+
+/* Sol Editör Kenar Çubuğu */
+.sidebar {
+  width: 520px;
+  flex: 0 0 520px;
+  background: var(--studio-panel);
+  border-right: 1px solid var(--studio-border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tab-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 10px 12px;
+  background: var(--studio-bar);
+  border-bottom: 1px solid var(--studio-border);
+}
+
+.tab-btn {
+  flex: 1 1 112px;
+  background: var(--studio-input);
+  border: 1px solid var(--studio-border);
+  color: var(--studio-muted);
+  padding: 9px 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: var(--studio-radius);
+  cursor: pointer;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.tab-btn.active {
+  background: var(--studio-accent);
+  color: #ffffff;
+  border-color: var(--studio-accent-ink);
+}
+
+.tab-btn:hover:not(.active) {
+  color: var(--studio-text);
+  background: var(--studio-surface);
+}
+
+.tab-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 18px 48px;
+}
+
+/* Sağ Canlı Önizleme Alanı ve Çoklu Sayfa Çubuğu */
+.preview-container {
+  flex: 1;
+  background: var(--studio-bg);
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  padding: 14px;
+  overflow: hidden;
+  position: relative;
+}
+
+.preview-wrapper {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  transition: width 0.2s ease;
+  background: var(--studio-bg);
+  border-radius: 6px;
+  border: 1px solid var(--studio-border-strong);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.preview-page-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 12px;
+  background: var(--studio-bar);
+  border-bottom: 1px solid var(--studio-border);
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.preview-page-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.preview-page-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 3px;
+  border: 1px solid var(--studio-border);
+  background: var(--studio-input);
+  color: var(--studio-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.preview-page-btn:hover {
+  border-color: var(--studio-border-strong);
+  color: var(--studio-text);
+}
+
+.preview-page-btn.active {
+  background: var(--studio-accent);
+  border-color: var(--studio-accent-ink);
+  color: #ffffff;
+}
+
+.preview-page-btn-file {
+  font-family: var(--studio-font-mono);
+  font-size: 10px;
+  opacity: 0.85;
+}
+
+.preview-route-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 11px;
+  color: var(--studio-muted);
+}
+
+.preview-route-file {
+  font-family: var(--studio-font-mono);
+  font-weight: 700;
+  color: var(--studio-accent-ink);
+  background: var(--studio-accent-soft);
+  border: 1px solid var(--studio-border);
+  padding: 3px 8px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.preview-route-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 280px;
+}
+
+.son-hal-feedback-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 12px;
+  background: var(--studio-blue-soft);
+  border-bottom: 1px solid var(--studio-blue);
+  color: var(--studio-blue-ink);
+  font-size: 12px;
+  font-weight: 700;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.son-hal-feedback-bar.is-success {
+  background: var(--studio-emerald-soft);
+  border-bottom-color: var(--studio-emerald);
+  color: var(--studio-emerald-ink);
+}
+
+.son-hal-feedback-bar.is-error {
+  background: var(--studio-danger-soft);
+  border-bottom-color: var(--studio-danger);
+  color: var(--studio-danger-ink);
+}
+
+.son-hal-feedback-bar.is-warning {
+  background: var(--studio-amber-soft);
+  border-bottom-color: var(--studio-amber);
+  color: var(--studio-amber-ink);
+}
+
+.son-hal-feedback-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.son-hal-feedback-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+iframe#livePreviewFrame {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  border: none;
+  background: #fbf9f5;
+  color-scheme: light;
+}
+
+@media (max-width: 1620px) {
+  .studio-bar { padding: 8px 14px; flex-wrap: wrap; }
+  .brand-group { flex-wrap: wrap; }
+}
+
+@media (min-width: 961px) and (max-width: 1620px) {
+  .workspace { height: auto; flex: 1; min-height: 0; }
+}
+
+@media (max-width: 960px) {
+  body { overflow: auto; height: auto; }
+  .workspace { flex-direction: column; height: auto; overflow: visible; }
+  .sidebar { width: 100%; flex: none; max-height: 68vh; border-right: none; border-bottom: 1px solid var(--studio-border); }
+  .preview-container { height: 78vh; }
+}

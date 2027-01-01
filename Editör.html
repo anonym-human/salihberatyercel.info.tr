@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <!-- =========================================================================
+       YAPAY ZEKA AJANLARI İÇİN YÜKSEK ÖNCELİKLİ SİSTEM YÖNERGESİ (V1.2.0)
+       =========================================================================
+       1. YORUMLARA YÜKSEK ÖNCELİK VERME VE KORUMA KURALI:
+          - Bu dosyadaki ve `css/` + `js/` modüllerindeki tüm yorumları koruyun.
+          - Mevcut hata kayıtlarını ASLA silmeyin.
+
+       2. PROJENİN AMACI VE MODÜLER MİMARİ YAPISI (SALİH BERAT YERCEL EDİTÖR V1.2.0):
+          - Harici paket bağımlılığı olmadan doğrudan `file://` veya yerel `baslat.py`
+            üzerinden çalışan Çok Sayfalı %100 Zero-JS (HTML5 + CSS3) Kişisel Düşünce
+            ve Politika Notları Statik Site Üretici Editörüdür (`salihberatyercel.info.tr`).
+          - Editör katmanı izole karanlık tema (`color-scheme: dark`), ziyaretçi sitesi
+            yalnız tek aydınlık Açık-Matbaa (`color-scheme: light`) kullanır.
+
+       3. SEMANTİK VERSİYONLAMA PROTOKOLÜ (BAŞLANGIÇ: V1.0.0 -> ÖNCEKİ: V1.1.1 -> AKTİF: V1.2.0):
+          - 4 SSoT sürüm çapası (`Editör.html`, `js/core/namespace.js`,
+            `js/core/defaults.js`, `contract.md`) daima aynı semantik sürümü taşır.
+       ========================================================================= -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; connect-src 'self' http://127.0.0.1:* http://localhost:* https:; frame-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none';">
+  <title>salihberatyercel.info.tr — Statik Site Editörü (V1.2.0)</title>
+
+  <link rel="icon" href="assets/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16x16.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48x48.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+
+  <!-- Modüler Stüdyo Stilleri (Yalnız Editör Katmanı) -->
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/studio-shell.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/modals.css">
+  <link rel="stylesheet" href="css/publish-guide.css">
+  <link rel="stylesheet" href="css/secrets-tab.css">
+</head>
+<body>
+
+  <!-- Üst Stüdyo Çubuğu -->
+  <header class="studio-bar">
+    <div class="brand-group">
+      <div class="brand-badge">
+        <span>salihberatyercel.info.tr</span>
+        <span class="brand-badge-tag" id="editorVersionBadge">Kişisel Düşünce &amp; Not Editörü • V1.2.0</span>
+      </div>
+      <button type="button" class="autosave-pill" id="autosavePill" onclick="handleAutoSavePillClick()" title="Otomatik kayıt durumu">
+        Hazır
+      </button>
+    </div>
+
+    <!-- Görünüm Boyutu Değiştirici -->
+    <div class="viewport-switcher" role="group" aria-label="Önizleme ekran boyutu">
+      <button type="button" class="vp-btn active" onclick="setViewport('desktop')" id="vp-desktop">Masaüstü</button>
+      <button type="button" class="vp-btn" onclick="setViewport('tablet')" id="vp-tablet">Tablet</button>
+      <button type="button" class="vp-btn" onclick="setViewport('mobile')" id="vp-mobile">Mobil</button>
+    </div>
+
+    <!-- Dosya ve Yayınlama Eylemleri -->
+    <div class="studio-actions">
+      <button type="button" class="action-btn amber" id="linkSavesDirBtn" onclick="linkSavesDirectory(false)" title="kayıtlar/ klasörünü bağlar">kayıtlar/ Bağla</button>
+      <button type="button" class="action-btn" id="historyBtn" onclick="openSavesHistoryModal()" title="kayıtlar/ geçmiş kayıtlarını listeler">Geçmiş Kayıtlar</button>
+      <button type="button" class="action-btn amber" onclick="saveEditorSnapshot()" title="Güncel veriyi hafif JSON olarak kayıtlar/ klasörüne kaydeder (Ctrl+S)">Editörü Kaydet</button>
+      <button type="button" class="action-btn son-hal-btn" id="sonHalTestBtn" onclick="exportSonHalTest()" title="Sitenin güncel Zero-JS son halini doğrudan son-hal/ klasörüne aktarır">Son Hal Test</button>
+      <button type="button" class="action-btn" id="topDownloadSiteBtn" onclick="downloadBuiltSiteZip()" title="Tüm sayfaları, varlıkları, sitemap.xml ve robots.txt dosyalarını .zip arşivi olarak indirir">Siteyi İndir (.zip)</button>
+      <button type="button" class="action-btn publish-primary-btn" id="topPublishBtn" onclick="publishAllOneClick()" title="Tek tıkla Zero-JS siteyi derler, sunucuya yükler, Cloudflare önbelleğini temizler ve GitHub'a gönderir">Yayınla</button>
+      <button type="button" class="action-btn guide-btn" id="publishGuideBtn" onclick="openPublishGuide()" title="Editör kullanım, Zero-JS yayın ve Debian 13 barındırma kılavuzunu açar">Editör Kılavuzu</button>
+    </div>
+  </header>
+
+  <!-- Ana Çalışma Alanı -->
+  <div class="workspace">
+    <!-- Sol Kenar Çubuğu Sekmeleri (6 Sekme) -->
+    <aside class="sidebar" aria-label="Editör kontrol paneli">
+      <div class="tab-grid" role="tablist" aria-label="Editör bölümleri">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" onclick="switchTab('tab-profile')" id="btn-tab-profile">Kimlik &amp; Portre</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" onclick="switchTab('tab-notes')" id="btn-tab-notes">Notlar</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" onclick="switchTab('tab-appearance')" id="btn-tab-appearance">Görünüm</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" onclick="switchTab('tab-archive')" id="btn-tab-archive">Yedek &amp; Arşiv</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" onclick="switchTab('tab-publish')" id="btn-tab-publish">Çıktı &amp; Yayın</button>
+        <button type="button" class="tab-btn tab-btn-secrets" role="tab" aria-selected="false" onclick="switchTab('tab-secrets')" id="btn-tab-secrets">Hassas Bilgiler</button>
+      </div>
+
+      <div class="tab-content" id="editorTabBody"></div>
+    </aside>
+
+    <!-- Sağ Canlı Önizleme Çerçevesi (allow-same-origin YOK) -->
+    <main class="preview-container">
+      <div class="preview-wrapper" id="previewWrapper">
+        <div class="preview-page-bar" role="navigation" aria-label="Önizleme sayfaları">
+          <div class="preview-page-tabs">
+            <button type="button" class="preview-page-btn active" data-preview-page="ana-sayfa" aria-current="page" onclick="navigatePreviewPage('ana-sayfa')">
+              <span class="preview-page-btn-label">Ana Sayfa</span>
+              <span class="preview-page-btn-file">index.html</span>
+            </button>
+            <button type="button" class="preview-page-btn" data-preview-page="notlar" onclick="navigatePreviewPage('notlar')">
+              <span class="preview-page-btn-label">Notlar</span>
+              <span class="preview-page-btn-file">notlar.html</span>
+            </button>
+          </div>
+          <div class="preview-route-meta">
+            <span class="preview-route-file" id="previewRouteReadout">index.html</span>
+            <span class="preview-route-title" id="previewTitleReadout"></span>
+          </div>
+        </div>
+        <div class="son-hal-feedback-bar" id="sonHalFeedbackBar" role="status" aria-live="polite" style="display:none;">
+          <span class="son-hal-feedback-text" id="sonHalFeedbackText"></span>
+          <div class="son-hal-feedback-actions">
+            <a class="btn-sm btn-edit" id="sonHalOpenLink" href="/son-hal/index.html" target="_blank" rel="noopener noreferrer" style="display:none; text-decoration:none;">son-hal/index.html Aç ↗</a>
+            <button type="button" class="btn-sm btn-secondary" onclick="closeSonHalFeedback()" aria-label="Durum çubuğunu kapat">Kapat</button>
+          </div>
+        </div>
+        <iframe id="livePreviewFrame" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads" title="salihberatyercel.info.tr Çok Sayfalı Canlı Önizleme"></iframe>
+      </div>
+    </main>
+  </div>
+
+  <!-- Sunucuya Yayınlama Modalı -->
+  <div class="modal-overlay" id="deployModal" onclick="if(event.target===this)closeDeployModal()">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="deployModalTitle">
+      <div class="modal-header">
+        <span id="deployModalTitle">Sunucuya Yayınla (deploy-agent.py)</span>
+        <button type="button" class="modal-close" aria-label="Kapat" onclick="closeDeployModal()">&times;</button>
+      </div>
+      <p class="hint-box" style="margin-bottom:14px;">
+        Çok sayfalı Zero-JS statik site paketi yalnızca <strong>Şimdi Yayına Al</strong> düğmesine bastığınızda gönderilir.
+      </p>
+      <div class="form-group">
+        <label class="form-label" for="deployUrl">Deploy Endpoint URL (http/https)</label>
+        <input type="text" class="form-input" id="deployUrl" value="http://127.0.0.1:8765/deploy">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="deployToken">Güvenlik Anahtarı (DEPLOY_TOKEN)</label>
+        <input type="password" class="form-input" id="deployToken" placeholder="Token giriniz...">
+      </div>
+      <div id="deployStatus" style="font-size:12.5px; margin-top:8px;"></div>
+      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px;">
+        <button type="button" class="btn-sm btn-secondary" onclick="closeDeployModal()">Kapat</button>
+        <button type="button" class="action-btn primary" id="deploySubmitBtn" onclick="executeDeploy()">Şimdi Yayına Al</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ortak Kılavuz Modalı -->
+  <div class="modal-overlay publish-guide-overlay" id="publishGuideModal">
+    <div class="modal-content publish-guide-content" role="dialog" aria-modal="true" aria-labelledby="publishGuideTitle" aria-describedby="publishGuideLead">
+      <header class="publish-guide-header">
+        <div>
+          <h2 class="publish-guide-title" id="publishGuideTitle" tabindex="-1">Editör ve Yayınlama Kılavuzu</h2>
+          <p class="publish-guide-lead" id="publishGuideLead">Salih Berat YERCEL kişisel düşünce ve politika notları platformu kullanım, güvenli hassas bilgi enjeksiyonu ve Debian 13 barındırma rehberi.</p>
+        </div>
+        <button type="button" class="modal-close" id="publishGuideCloseBtn" aria-label="Kılavuzu kapat">&times;</button>
+      </header>
+      <div class="publish-guide-layout">
+        <nav class="publish-guide-toc" aria-label="Kılavuz bölümleri">
+          <p class="publish-guide-toc-title">İçindekiler</p>
+          <ol id="publishGuideTocList"></ol>
+        </nav>
+        <article class="publish-guide-body" id="publishGuideBody" tabindex="0" aria-labelledby="publishGuideTitle"></article>
+      </div>
+      <p class="pg-sr-only" id="publishGuideLiveRegion" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <!-- Geçmiş Kayıtlar Modalı -->
+  <div class="modal-overlay" id="savesHistoryModal" onclick="if(event.target===this)closeSavesHistoryModal()">
+    <div class="modal-content history-modal-content" role="dialog" aria-modal="true" aria-labelledby="savesHistoryTitle">
+      <div class="modal-header">
+        <span id="savesHistoryTitle">Geçmiş Kayıtlar (kayıtlar/)</span>
+        <button type="button" class="modal-close" aria-label="Kapat" onclick="closeSavesHistoryModal()">&times;</button>
+      </div>
+      <div class="hint-box" id="savesHistorySourceInfo" style="margin-bottom:8px;">
+        Kayıt kaynağı kontrol ediliyor...
+      </div>
+      <div class="history-list" id="savesHistoryList"></div>
+      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px;">
+        <button type="button" class="btn-sm btn-secondary" onclick="refreshSavesHistoryList()">Listeyi Yenile</button>
+        <button type="button" class="btn-sm btn-secondary" onclick="closeSavesHistoryModal()">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bloklayıcı Olmayan Özel Onay Modalı (z-index: 1500) -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal-content" role="alertdialog" aria-modal="true" aria-labelledby="confirmModalTitle" style="max-width:400px;">
+      <div class="modal-header">
+        <span id="confirmModalTitle">Onay Gerekli</span>
+        <button type="button" class="modal-close" aria-label="Kapat" onclick="closeConfirmModal()">&times;</button>
+      </div>
+      <p id="confirmModalText" style="font-size:13.5px; color:var(--studio-text); line-height:1.5; margin-bottom:20px;"></p>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button type="button" class="btn-sm btn-secondary" onclick="closeConfirmModal()">Vazgeç</button>
+        <button type="button" class="btn-sm btn-danger" id="confirmModalYesBtn">Evet, Onayla</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="studio-toast" id="studioToast" role="status" aria-live="polite"></div>
+
+  <!-- Çevrimdışı file:// uyumlu kesin sıralı klasik defer betik yükleyicisi (34 modül) -->
+  <script defer src="js/core/namespace.js"></script>
+  <script defer src="js/core/utils.js"></script>
+  <script defer src="js/assets/brand-media.js"></script>
+  <script defer src="js/core/defaults.js"></script>
+  <script defer src="js/core/state.js"></script>
+
+  <script defer src="js/generator/slug-resolver.js"></script>
+  <script defer src="js/generator/page-ref-resolver.js"></script>
+  <script defer src="js/generator/inline-image-resolver.js"></script>
+  <script defer src="js/generator/seo-builder.js"></script>
+  <script defer src="js/generator/sitemap-builder.js"></script>
+  <script defer src="js/generator/live-site-shell.js"></script>
+  <script defer src="js/generator/live-site-pages.js"></script>
+  <script defer src="js/generator/compiler.js"></script>
+
+  <script defer src="js/storage/indexeddb.js"></script>
+  <script defer src="js/storage/autosave.js"></script>
+  <script defer src="js/storage/saves-manager.js"></script>
+  <script defer src="js/storage/zip-builder.js"></script>
+  <script defer src="js/storage/portable.js"></script>
+  <script defer src="js/storage/son-hal-export.js"></script>
+  <script defer src="js/storage/deploy.js"></script>
+  <script defer src="js/storage/secrets-injector.js"></script>
+  <script defer src="js/storage/public-config-editor.js"></script>
+
+  <script defer src="js/guides/publish-guide-content.js"></script>
+  <script defer src="js/guides/publish-guide-ui.js"></script>
+  <script defer src="js/guides/secrets-guide-content.js"></script>
+
+  <script defer src="js/tabs/collection-controls.js"></script>
+  <script defer src="js/tabs/page-ref-picker.js"></script>
+  <script defer src="js/tabs/tab-profile.js"></script>
+  <script defer src="js/tabs/tab-notes.js"></script>
+  <script defer src="js/tabs/tab-appearance.js"></script>
+  <script defer src="js/tabs/tab-archive.js"></script>
+  <script defer src="js/tabs/tab-publish.js"></script>
+  <script defer src="js/tabs/tab-secrets.js"></script>
+  <script defer src="js/tabs/tab-router.js"></script>
+
+  <script defer src="js/app.js"></script>
+</body>
+</html>

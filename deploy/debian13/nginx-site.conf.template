@@ -1,0 +1,69 @@
+# Çoklu Alan Adı Zero-JS Statik Site Nginx Sanal Sunucu Şablonu (Debian 13 / Rock Pi S D4)
+# __DOMAIN__ ve __LOG_PREFIX__ yer tutucularını kendi alan adınızla değiştirin.
+server {
+    # cloudflared tüneliyle aynı listen satırını kullanın (çoklu site kuralı)
+    listen 127.0.0.1:80;
+    server_name __DOMAIN__ www.__DOMAIN__;
+
+    root /var/www/__DOMAIN__/html;
+    index index.html;
+    charset utf-8;
+    charset_types text/css text/plain text/xml application/xml image/svg+xml;
+
+    access_log /var/log/nginx/__LOG_PREFIX__.access.log;
+    error_log  /var/log/nginx/__LOG_PREFIX__.error.log warn;
+    server_tokens off;
+    etag on;
+
+    # Zero-JS Sıkı Güvenlik Başlıkları (sub-location bloklarında yinelenir)
+    add_header Content-Security-Policy "default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self' data:; media-src 'self' data:; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; object-src 'none';" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer" always;
+
+    # Gizli dosyalar (.git, .env vb.), `rsync --delay-updates` geçici `.~tmp~` klasörü ve sunucu kalıntıları engellenir
+    location ~ /\. {
+        deny all;
+    }
+
+    # Özel Zero-JS 404 sayfası (noindex, follow)
+    error_page 404 /404.html;
+
+    location = /404.html {
+        internal;
+        add_header Cache-Control "no-store" always;
+        add_header Content-Security-Policy "default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self' data:; media-src 'self' data:; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; object-src 'none';" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "no-referrer" always;
+    }
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    location ~* \.(?:html|xml|txt)$ {
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=300" always;
+        add_header Content-Security-Policy "default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self' data:; media-src 'self' data:; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; object-src 'none';" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "no-referrer" always;
+    }
+
+    location ^~ /assets/ {
+        try_files $uri =404;
+        access_log off;
+        add_header Cache-Control "public, max-age=86400, immutable" always;
+        add_header Content-Security-Policy "default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self' data:; media-src 'self' data:; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; object-src 'none';" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "no-referrer" always;
+
+        # Statik PDF kaynakça belgeleri: içerik-hash'li immutable önbellek ve tarayıcı PDF görüntüleyici uyumu
+        location ~* \.pdf$ {
+            try_files $uri =404;
+            access_log off;
+            add_header Cache-Control "public, max-age=86400, immutable" always;
+            add_header Content-Security-Policy "default-src 'self'; script-src 'none'; object-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'none';" always;
+            add_header X-Content-Type-Options "nosniff" always;
+            add_header Referrer-Policy "no-referrer" always;
+        }
+    }
+}

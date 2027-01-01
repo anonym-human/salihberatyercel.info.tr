@@ -1,0 +1,77 @@
+{
+  "_schema": "sby-automation-config/v1",
+  "_aciklama": "Salih Berat YERCEL (salihberatyercel.info.tr) statik site yayınlama otomasyonunun GitHub ile senkronize edilen ana yapılandırma dosyasıdır. Hassas olmayan tüm ayarlar 'public' bölümünde açıkça tutulur; gizli anahtar, erişim belirteci (PAT) ve sunucu kimlik bilgileri bu dosyaya ASLA yazılmaz.",
+  "_guvenlikNotu": "Gerçek gizli bilgileri (GitHub token, Cloudflare Zone ID/API Token, sunucu IP/SSH anahtarı, deploy belirteci) yalnızca '.gitignore' ve 0600 izinle korunan 'otomasyon-ayarlari.yerel.json' dosyasına yazıp kaydedin. 'Yayınla' düğmesine bastığınızda 'public' ayarlarınız otomatik arındırılarak bu dosyaya senkronize edilir; 'sensitive' bölümü GitHub'da daima boş kalır.",
+  "public": {
+    "_aciklama": "HASSAS OLMAYAN AYARLAR — GitHub açık kaynak deposuyla güvenle senkronize edilir.",
+    "site": {
+      "_aciklama": "Salih Berat YERCEL (veya çatallanan kişisel platform) alan adı, yayın URL'si, çıktı dizini ve yerel sunucu sınırları.",
+      "domain": "salihberatyercel.info.tr",
+      "title": "Salih Berat YERCEL",
+      "publicUrl": "https://salihberatyercel.info.tr",
+      "outputDir": "son-hal",
+      "editorMaxRequestMb": 32
+    },
+    "serverDeploy": {
+      "_aciklama": "Canlı sunucu aktarım yöntemi ve hassas olmayan hedef ayarları (sunucu IP, anahtar yolu ve belirteçler yerel dosyada tutulur).",
+      "method": "auto",
+      "sshUser": "root",
+      "sshPort": 22,
+      "webRoot": "/var/www/salihberatyercel.info.tr/html"
+    },
+    "cloudflare": {
+      "_aciklama": "Cloudflare kenar önbelleği (Purge Everything) otomasyon tercihleri (Zone ID ve API Token yerel dosyada tutulur). Varsayılan olarak yalnız tam 'Yayınla' sonrası çalışır; 'Son Hal Test' yerel kalır.",
+      "autoPurgeOnExport": false,
+      "purgeOnPublish": true
+    },
+    "githubSync": {
+      "_aciklama": "Herkese açık GitHub deposu, dal, commit yazarı ve değişiklik günlüğü rotasyon ayarları. Yerel editör 'main' dalının tek yazıcısıdır; 'Son Hal Test' varsayılan olarak uzak push yapmaz.",
+      "enabled": true,
+      "mode": "project",
+      "autoSyncOnExport": false,
+      "remoteTrigger": false,
+      "serviceUnit": "site-github-sync@salihberatyercel.info.tr.service",
+      "remoteUrl": "https://github.com/anonym-human/salihberatyercel.info.tr",
+      "publicRepoUrl": "https://github.com/salihberatyercel/salihberatyercel.info.tr",
+      "branch": "main",
+      "gitAuthorName": "Salih Berat YERCEL",
+      "gitAuthorEmail": "iletisim@salihberatyercel.info.tr",
+      "autoTagReleases": true,
+      "changelogFile": "DEGISIKLIKLER.md",
+      "changelogArchiveDir": "Arşiv/Değişiklikler",
+      "changelogMaxBytes": 102400,
+      "lockTimeoutSeconds": 60,
+      "includeReadme": false
+    },
+    "publishOptions": {
+      "_aciklama": "Editör 'Yayınla' düğmesinin güvenlik kapısı, otomatik sürüm artışı, depo koruma kontrolü ve senkronizasyon davranışları.",
+      "syncPublicConfigOnPublish": true,
+      "requireSecretGuard": true,
+      "autoBumpPatchIfNoChangelog": true,
+      "syncRepoProtectionOnPublish": false
+    }
+  },
+  "sensitive": {
+    "_aciklama": "HASSAS ALANLAR ŞEMASI — BU DOSYADA DAİMA BOŞ (\"\") KALMALIDIR. Gerçek değerleri yalnızca 'otomasyon-ayarlari.yerel.json' dosyasına yazın.",
+    "serverDeploy": {
+      "_aciklama": "Sunucu IP/alan adı, proje dışı 0600 SSH özel anahtarı, özel HTTP deploy uç noktası/belirteci veya yerel sunucu web kökü.",
+      "sshHost": "",
+      "sshKeyPath": "",
+      "sshKnownHosts": "",
+      "agentUrl": "",
+      "deployToken": "",
+      "localWebRoot": ""
+    },
+    "cloudflare": {
+      "_aciklama": "Cloudflare Zone ID ve en az ayrıcalıklı (Zone > Cache Purge > Purge) API Token.",
+      "zoneId": "",
+      "apiToken": ""
+    },
+    "githubSync": {
+      "_aciklama": "HTTPS push için en az ayrıcalıklı Fine-Grained PAT veya SSH push için proje dışı 0600 Deploy Key yolu.",
+      "token": "",
+      "sshKeyPath": "",
+      "sshKnownHosts": ""
+    }
+  }
+}

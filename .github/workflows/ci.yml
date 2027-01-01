@@ -1,0 +1,140 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'feat/**'
+      - 'fix/**'
+      - 'chore/**'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu tam geçmişle kontrol et (fetch-depth 0)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Python sözdizimi denetimi (py_compile)
+        run: |
+          set -euo pipefail
+          mapfile -t PY_FILES < <(find . -maxdepth 3 -type f -name '*.py' -not -path './.git/*' | sort)
+          test "${#PY_FILES[@]}" -gt 0
+          python3 -m py_compile "${PY_FILES[@]}"
+          echo "py_compile geçti: ${#PY_FILES[@]} Python dosyası doğrulandı."
+
+      - name: Kabuk betiği ve Git kancası sözdizimi denetimi (bash -n / sh -n)
+        run: |
+          set -euo pipefail
+          bash -n yayinla.sh deploy/debian13/kurulum-github-sync.sh .githooks/pre-commit .githooks/pre-push
+          sh -n .githooks/commit-msg
+          echo "Kabuk betiği sözdizimi denetimi geçti."
+
+      - name: 4 SSoT sürüm çapası eşleşme denetimi
+        run: python3 publish_pipeline.py --verify-versions
+
+      - name: Otomasyon yapılandırması doğrulaması (fail-closed)
+        run: python3 automation_config.py --validate
+
+      - name: Hassas bilgi ve depo kapsamı güvenlik denetimi
+        run: python3 github_sync.py --audit-security
+
+      - name: Push/PR commit aralığı (blob + mesaj) tam geçmiş sızıntı taraması
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          CURRENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          ZERO_SHA="0000000000000000000000000000000000000000"
+          if [[ "$EVENT_NAME" == "pull_request" && -n "$PR_BASE_SHA" && -n "$PR_HEAD_SHA" ]]; then
+            SCAN_RANGE="${PR_BASE_SHA}..${PR_HEAD_SHA}"
+          elif [[ "$EVENT_NAME" == "push" && -n "$PUSH_BEFORE_SHA" && "$PUSH_BEFORE_SHA" != "$ZERO_SHA" ]] && git cat-file -e "${PUSH_BEFORE_SHA}^{commit}" 2>/dev/null; then
+            SCAN_RANGE="${PUSH_BEFORE_SHA}..${CURRENT_SHA}"
+          elif git rev-parse --verify --quiet origin/main >/dev/null && [[ "$(git rev-parse origin/main)" != "$(git rev-parse HEAD)" ]]; then
+            BASE_SHA="$(git merge-base origin/main HEAD)"
+            SCAN_RANGE="${BASE_SHA}..HEAD"
+          elif git rev-parse --verify --quiet HEAD~1 >/dev/null; then
+            SCAN_RANGE="HEAD~1..HEAD"
+          else
+            SCAN_RANGE="HEAD"
+          fi
+          echo "Commit aralığı taranıyor: $SCAN_RANGE"
+          python3 github_sync.py --scan-range "$SCAN_RANGE" --mode project --work-dir .
+
+      - name: Değişiklik günlüğü bütünlük denetimi (DEGISIKLIKLER.md)
+        run: python3 changelog_manager.py verify
+
+      - name: Standart kütüphane birim ve entegrasyon testleri (unittest)
+        run: python3 -m unittest discover -s tests -v
+
+      - name: son-hal/ %100 Zero-JS doğrulaması
+        run: |
+          set -euo pipefail
+          test -f son-hal/index.html
+          JS_COUNT="$(find son-hal -type f -iname '*.js' | wc -l | tr -d ' ')"
+          if [[ "$JS_COUNT" != "0" ]]; then
+            echo "HATA: son-hal/ içinde $JS_COUNT adet .js dosyası bulundu." >&2
+            exit 1
+          fi
+          python3 - <<'PY'
+          import os, re, sys
+          from sync_security import audit_zero_js_content
+
+          son_hal = os.path.abspath('son-hal')
+          script_re = re.compile(r'<\s*script\b', re.IGNORECASE)
+          checked = 0
+          for dp, _, fns in os.walk(son_hal):
+              for fn in sorted(fns):
+                  if fn.lower().endswith(('.html', '.svg')):
+                      fp = os.path.join(dp, fn)
+                      rel = os.path.relpath(fp, son_hal).replace(os.sep, '/')
+                      with open(fp, 'r', encoding='utf-8') as f:
+                          txt = f.read()
+                      hits = audit_zero_js_content(txt)
+                      if script_re.search(txt):
+                          hits.append('raw-script-tag')
+                      if hits:
+                          print(f'HATA: son-hal/{rel} Zero-JS ihlali: {hits}', file=sys.stderr)
+                          sys.exit(1)
+                      checked += 1
+          assert checked > 0, 'son-hal/ içinde HTML/SVG bulunamadı'
+          print(f'Zero-JS denetimi geçti: {checked} HTML/SVG dosyası temiz (0 .js, 0 <script>, 0 on*).')
+          PY
+
+      - name: .gitattributes, .githooks ve GNU GPL v3.0 LICENSE bütünlüğü
+        run: |
+          set -euo pipefail
+          test -f .gitattributes
+          grep -qE '^\*\s+text=auto\s+eol=lf' .gitattributes
+          grep -qE '^son-hal/\*\*\s+linguist-generated=true' .gitattributes
+
+          for hook in .githooks/pre-commit .githooks/commit-msg .githooks/pre-push; do
+            test -x "$hook"
+            grep -q 'git rev-parse --show-toplevel' "$hook"
+            if grep -qE '/home/|/Users/|C:\\\\' "$hook"; then
+              echo "HATA: $hook sabit makine yolu içeriyor." >&2
+              exit 1
+            fi
+          done
+
+          test -f LICENSE
+          grep -qi 'GNU GENERAL PUBLIC LICENSE' LICENSE
+          grep -qi 'Version 3' LICENSE
+          echo '.gitattributes, .githooks (3 kanca) ve GNU GPL v3.0 LICENSE bütünlüğü doğrulandı.'

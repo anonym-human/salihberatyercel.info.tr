@@ -1,0 +1,84 @@
+/* =========================================================================
+ * SALİH BERAT YERCEL STÜDYO (V1.0.0) — TEMEL TASARIM TOKENLARI VE SIFIRLAMA
+ * - Yalnızca editör stüdyosuna özgü WCAG AA+ karanlık tema (color-scheme: dark)
+ *   renk, yüzey, kenarlık, tipografi, keskin yarıçap ve odak değişkenlerini tanımlar.
+ * - Üretilen Zero-JS statik site çıktısına ve önizleme içi açık tema belgesine sızmaz.
+ * - ÖNEMLİ PARSER KURALI: CSS yorumları içinde ham ters tırnak (backtick)
+ *   kullanmayın; yerine tek tırnak kullanın.
+ * ========================================================================= */
+
+/* [TESPİT EDİLEN SÜRÜM: V1.0.4] -> [DÜZELTİLEN SÜRÜM: V2.0.0]
+ * (a) Hata ve Gerçek Hayat Etkisi: Eski stüdyo tokenları yuvarlatılmış yarıçaplar ve klavye odak eksikliğiyle sivil-editoryal ciddiyetten uzaklaşıyordu.
+ * (b) Uygulanan Çözüm: Nötr arduvaz-mürekkep palet, keskin mimari yarıçaplar ('4px'/'6px') ve yüksek kontrastlı ':focus-visible' odak halkası eklendi. */
+/* [TESPİT EDİLEN SÜRÜM: V2.0.0] -> [DÜZELTİLEN SÜRÜM: V3.0.0]
+ * (a) Hata ve Gerçek Hayat Etkisi: Editör kabuğunun ana vurgu değişkeninde eski koyu lacivert ('#163a5f') kalıntısı durarak yeni açık-matbaa ve mineral-yeşil tasarım diliyle görsel ayrışma yaratıyordu.
+ * (b) Uygulanan Çözüm: Stüdyo vurgu değişkenleri yüksek kontrastlı mineral yeşili ('#0F5C58') ile güncellendi. */
+/* [TESPİT EDİLEN SÜRÜM: V6.6.1] -> [DÜZELTİLEN SÜRÜM: V7.0.0]
+ * (a) Hata ve Gerçek Hayat Etkisi: Koyu editör paleti karanlık mod bağımlılıkları ve gereksiz değişkenler ('--studio-accent-hover', '--studio-font-serif') taşıyordu.
+ * (b) Uygulanan Çözüm: Editör tek açık temaya ('color-scheme: light') geçirildi; yüksek kontrastlı '-ink'/'-soft' anlamsal değişkenler tanımlanıp ölü değişkenler temizlendi. */
+/* [TESPİT EDİLEN SÜRÜM: V7.0.0] -> [DÜZELTİLEN SÜRÜM: V7.1.0]
+ * (a) Hata ve Gerçek Hayat Etkisi: Editör çalışma arayüzü üretilen açık temalı statik siteyle aynı açık yüzeyleri paylaştığından düzenleme oturumlarında görsel ayrım zayıf kalıyor ve göz yorgunluğu oluşturuyordu.
+ * (b) Uygulanan Çözüm: Yalnız editör katmanına kapsanmış dengeli koyu nötr yüzey hiyerarşili WCAG AA+ karanlık tema ('color-scheme: dark') ile yüksek kontrastlı odak/durum tokenları tanımlandı; önizleme içi açık statik site teması izole korundu. */
+:root {
+  color-scheme: dark;
+  --studio-bg: #0f1318;
+  --studio-bar: #161b22;
+  --studio-panel: #1b212b;
+  --studio-surface: #222936;
+  --studio-input: #11161d;
+  --studio-border: #2e3746;
+  --studio-border-strong: #465368;
+  --studio-text: #e6edf5;
+  --studio-muted: #9da9ba;
+  --studio-focus: #5eead4;
+  --studio-accent: #15736d;
+  --studio-accent-hover: #105c57;
+  --studio-accent-ink: #6ee7df;
+  --studio-accent-soft: #132c2b;
+  --studio-amber: #9c560d;
+  --studio-amber-hover: #7f4408;
+  --studio-amber-ink: #f6c26b;
+  --studio-amber-soft: #2b2012;
+  --studio-emerald: #1c744f;
+  --studio-emerald-hover: #155b3d;
+  --studio-emerald-ink: #6ee7b7;
+  --studio-emerald-soft: #132a20;
+  --studio-danger: #b83232;
+  --studio-danger-hover: #962626;
+  --studio-danger-ink: #fca5a5;
+  --studio-danger-soft: #2f1618;
+  --studio-blue: #1b6cb5;
+  --studio-blue-hover: #155794;
+  --studio-blue-ink: #7cc4fa;
+  --studio-blue-soft: #142538;
+  --studio-radius: 4px;
+  --studio-font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
+  --studio-font-mono: 'Liberation Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background-color: var(--studio-bg);
+  color: var(--studio-text);
+  font-family: var(--studio-font-sans);
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--studio-focus);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--studio-bg); }
+::-webkit-scrollbar-thumb { background: var(--studio-border-strong); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--studio-accent-ink); }

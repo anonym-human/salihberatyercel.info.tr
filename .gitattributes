@@ -1,0 +1,14 @@
+# Satır sonu tutarlılığı (tüm işletim sistemlerinde LF)
+* text=auto eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+
+# İkili görsel ve ikon dosyaları
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+
+# Üretilen statik site çıktısı (GitHub diff ve dil istatistiklerini bozmaz)
+son-hal/** linguist-generated=true

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://salihberatyercel.info.tr/sitemap.xml
