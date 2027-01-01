@@ -58,3 +58,13 @@ Dosya boyutu **100 KB (`102400` bayt)** sınırına ulaştığında veya yeni ka
 - **Açıklama:**
   Editörden tek tık otomatik yayın ile 2 dosya güncellendi (+0 eklendi, ~2 güncellendi, -0 silindi).
 <!-- SBY-ENTRY-END id="CHG-000006" -->
+
+<!-- SBY-ENTRY-START id="CHG-000007" seq="7" version="V1.2.3" timestamp="2027-01-01T16:03:23Z" kind="HYBRID" author="Salih Berat YERCEL Editör (Otomatik Yayın)" -->
+## [CHG-000007] V1.2.3 — 2027-01-01T16:03:23Z (HYBRID)
+- **Özet:** 3 temel site sayfası güncellendi
+- **Yazar:** Salih Berat YERCEL Editör (Otomatik Yayın)
+- **Etkilenen Dosyalar:** `js/generator/live-site-shell.js`, `son-hal/404.html`, `son-hal/index.html`, `son-hal/notlar.html`
+- **Açıklama:**
+  Editörden tek tık otomatik yayın ile 4 dosya güncellendi (+0 eklendi, ~4 güncellendi, -0 silindi).
+  Öne çıkan değişiklikler: Sayfa: 404 Sayfa Bulunamadı (404.html); Sayfa: Ana Sayfa (Kimlik ve Portre) (index.html); Sayfa: Politika ve Düşünce Notları (notlar.html).
+<!-- SBY-ENTRY-END id="CHG-000007" -->

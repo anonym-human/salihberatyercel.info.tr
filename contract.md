@@ -1,6 +1,6 @@
 # Mimari Sözleşme (`contract.md`) — `salihberatyercel.info.tr`
 
-- **Sürüm:** `V1.2.2` | **Lisans:** GNU GPL v3.0 (`LICENSE`) | **Açık Kaynak Depo:** `https://github.com/salihberatyercel/salihberatyercel.info.tr` (SHA-1, `main`)
+- **Sürüm:** `V1.2.3` | **Lisans:** GNU GPL v3.0 (`LICENSE`) | **Açık Kaynak Depo:** `https://github.com/salihberatyercel/salihberatyercel.info.tr` (SHA-1, `main`)
 - **Odak:** Politika üretmeye ve düşünmeye odaklanan, **Seküler ve Demokrat Sosyal Liberal** birey **Salih Berat YERCEL** için **Çok Sayfalı %100 Sıfır-JS (HTML5 + CSS3) Kişisel Düşünce ve Politika Notları Platformu ile Statik Site Üretici Editörü**.
 - **Rol:** Bu belge projenin tek doğruluk kaynağıdır (SSoT). Her kural mevcut kaynak kodla birebir doğrulanmıştır; uygulama değişikliği yapan ajanlar bu sözleşmeyi eşzamanlı güncel tutmak zorundadır.
 
@@ -91,7 +91,7 @@ salihberatyercel.info.tr/
   "contact": { "enabled": true, "heading": "İletişim ve Bağlantılar", "email": "iletisim@salihberatyercel.info.tr", "links": [] },
   "appearance": { "accentPalette": "republic-navy", "fontScale": "normal", "portraitStyle": "editorial-frame" },
   "deployConfig": { "url": "http://127.0.0.1:8765/deploy", "token": "" },
-  "__editorMeta": { "version": "V1.2.2", "revision": 1, "savedAt": 0, "activeTab": "tab-profile", "currentPreviewPage": "ana-sayfa", "currentPreviewAnchor": "", "viewport": "desktop" }
+  "__editorMeta": { "version": "V1.2.3", "revision": 1, "savedAt": 0, "activeTab": "tab-profile", "currentPreviewPage": "ana-sayfa", "currentPreviewAnchor": "", "viewport": "desktop" }
 }
 ```
 

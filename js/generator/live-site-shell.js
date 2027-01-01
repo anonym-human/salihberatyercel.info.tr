@@ -1400,17 +1400,16 @@ ${styleTag}
     const repoLink = repoUrl
       ? `<a href="${escapeHtml(repoUrl)}" target="_blank" rel="noopener noreferrer">Açık Kaynak (GNU GPL v3.0)</a>`
       : '';
+    const footerMetaHtml = repoLink
+      ? `\n      <div class="footer-meta">\n        ${repoLink}\n      </div>`
+      : '';
 
     return `  <footer class="site-footer">
     <div class="container footer-inner">
       <div>
         <span class="footer-brand">${escapeHtml(siteTitle)}</span>
         ${footerNote ? ` — ${escapeHtml(footerNote)}` : ''}
-      </div>
-      <div class="footer-meta">
-        <a href="notlar.html">Notlar Arşivi</a>
-        ${repoLink}
-      </div>
+      </div>${footerMetaHtml}
     </div>
   </footer>`;
   }
