@@ -93,7 +93,7 @@ window.SalihBeratStudio.registerModule('guides/publish-guide-content', function 
       if (firstFile) exampleNoteFile = firstFile;
     }
 
-    const editorVersion = (SBS.config && SBS.config.EDITOR_VERSION) || 'V1.2.0';
+    const editorVersion = (SBS.config && SBS.config.EDITOR_VERSION) || 'V1.2.5';
     const repoUrl = (st.site && st.site.publicRepoUrl && String(st.site.publicRepoUrl).trim())
       || (pubSum.githubPublicRepoUrl && String(pubSum.githubPublicRepoUrl).trim())
       || 'https://github.com/salihberatyercel/salihberatyercel.info.tr';
@@ -350,12 +350,12 @@ window.SalihBeratStudio.registerModule('guides/publish-guide-content', function 
           },
           {
             type: 'code',
-            label: 'Yapılandırma, 4 SSoT sürüm çapası ve Dry-Run doğrulama komutları',
+            label: 'Yapılandırma, 5 SSoT sürüm çapası ve Dry-Run doğrulama komutları',
             lang: 'bash',
             content: [
               '# 1) Yerel dosya yoksa 0600 izinle oluştur:',
               'python3 automation_config.py --init',
-              '# 2) 4 SSoT sürüm çapası, yapılandırma ve fail-closed güvenlik kapısını doğrula:',
+              '# 2) 5 SSoT sürüm çapası, yapılandırma ve fail-closed güvenlik kapısını doğrula:',
               'python3 publish_pipeline.py --verify-versions',
               'python3 automation_config.py --validate',
               'python3 github_sync.py --audit-security',
@@ -429,7 +429,7 @@ window.SalihBeratStudio.registerModule('guides/publish-guide-content', function 
             ordered: false,
             items: [
               '**Yayın Kipi ({{publishMode}}):** Varsayılan **Tam Sürüm & GitHub Release Yayını ({{release}})** yeni günlük kaydı yoksa patch sürümünü artırır ({{autoBumpPatchIfNoChangelog: true}} ise) ve açıklamalı {{vX.Y.Z}} semantik Git etiketi oluşturur. Küçük metin, portre veya not düzeltmelerinde **Yalnızca İçerik Yayını — Sürüm/Etiket Artırma ({{content_only}})** kipini seçerek sürüm numarasını sabit tutabilirsiniz.',
-              '**Senkronizasyon Kapsamı ({{syncScope}}):** Varsayılan **Tam Proje Kapsamı ({{all}})** ile {{son-hal/}}, değişiklik günlüğü, sürüm çapaları ve güvenlik kapısından geçen proje kaynak dosyaları eşitlenir. **Yalnızca Yayın Çıktısı ({{publish}})** kapsamı ise yalnızca {{son-hal/}}, {{DEGISIKLIKLER.md}} ve 4 SSoT sürüm çapasını eşitler (sürüm dosyalarında sürüm dışı commit edilmemiş uygulama kodu farkı varsa {{publish}} tam sürüm yayını fail-closed durdurulur).',
+              '**Senkronizasyon Kapsamı ({{syncScope}}):** Varsayılan **Tam Proje Kapsamı ({{all}})** ile {{son-hal/}}, değişiklik günlüğü, sürüm çapaları ve güvenlik kapısından geçen proje kaynak dosyaları eşitlenir. **Yalnızca Yayın Çıktısı ({{publish}})** kapsamı ise yalnızca {{son-hal/}}, {{DEGISIKLIKLER.md}} ve 5 SSoT sürüm çapasını eşitler (sürüm dosyalarında sürüm dışı commit edilmemiş uygulama kodu farkı varsa {{publish}} tam sürüm yayını fail-closed durdurulur).',
               '**Büyük medya ve otomatik yedek:** Büyük görseller 512 MB RAM dostu biçimde {{/api/son-hal/stage}} üzerinden parça parça ön-yüklenir; tam yayın başarıyla bittiğinde {{kayıtlar/}} klasörüne otomatik sessiz anlık yedek alınır.'
             ]
           },

@@ -396,7 +396,9 @@ window.SalihBeratStudio.registerModule('storage/deploy', function (SBS) {
             fileCount: stObj.fileCount,
             includedCount: stObj.includedCount,
             configured: stObj.configured,
-            blockedBy: stObj.blockedBy
+            blockedBy: stObj.blockedBy,
+            version: stObj.version,
+            repoMetadata: stObj.repoMetadata
           });
         }
         const liveMsg = ev.message || 'Yayın hattı çalışıyor...';
@@ -486,7 +488,11 @@ window.SalihBeratStudio.registerModule('storage/deploy', function (SBS) {
             ? (` • Etiket: ${data.tagName}`)
             : '');
       const backupInfo = autoBackupSaved ? ' • kayıtlar/ yedeği alındı' : '';
-      const finalMsg = (data.message || (isDryRun ? 'Deneme doğrulaması tamamlandı.' : 'Yayın tamamlandı.')) + commitInfo + tagInfo + backupInfo;
+      const ghMeta = (stages.github && stages.github.repoMetadata) ? stages.github.repoMetadata : null;
+      const metaInfo = (ghMeta && ['updated', 'insufficient_permission', 'offline', 'error'].includes(ghMeta.status) && ghMeta.message)
+        ? (` • ${ghMeta.message}`)
+        : '';
+      const finalMsg = (data.message || (isDryRun ? 'Deneme doğrulaması tamamlandı.' : 'Yayın tamamlandı.')) + commitInfo + tagInfo + metaInfo + backupInfo;
       updatePublishLiveFeedback(tone, finalMsg, {
         previewUrl: !isDryRun ? (data.previewUrl || '/son-hal/index.html') : '',
         stagesHtml: renderPills(data)

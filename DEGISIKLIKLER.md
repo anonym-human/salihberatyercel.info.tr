@@ -87,3 +87,12 @@ Dosya boyutu **100 KB (`102400` bayt)** sınırına ulaştığında veya yeni ka
 - **Açıklama:**
   Editörden tek tık otomatik yayın ile 1 dosya güncellendi (+0 eklendi, ~1 güncellendi, -0 silindi).
 <!-- SBY-ENTRY-END id="CHG-000009" -->
+
+<!-- SBY-ENTRY-START id="CHG-000010" seq="10" version="V1.2.6" timestamp="2027-01-01T17:37:01Z" kind="HYBRID" author="Salih Berat YERCEL Editör (Otomatik Yayın)" -->
+## [CHG-000010] V1.2.6 — 2027-01-01T17:37:01Z (HYBRID)
+- **Özet:** Proje kaynakları güncellendi (16 dosya)
+- **Yazar:** Salih Berat YERCEL Editör (Otomatik Yayın)
+- **Etkilenen Dosyalar:** `.github/pull_request_template.md`, `.github/workflows/ci.yml`, `CONTRIBUTING.md`, `Editör.html`, `README.md`, `automation_config.py`, `contract.md`, `github_repo_bridge.py`, `github_sync.py`, `js/core/namespace.js`, `js/guides/publish-guide-content.js`, `js/storage/deploy.js`, `js/tabs/tab-publish.js`, `publish_pipeline.py`, `sync_security.py`, `tests/test_publish_pipeline.py`
+- **Açıklama:**
+  Editörden tek tık otomatik yayın ile 16 dosya güncellendi (+0 eklendi, ~16 güncellendi, -0 silindi).
+<!-- SBY-ENTRY-END id="CHG-000010" -->

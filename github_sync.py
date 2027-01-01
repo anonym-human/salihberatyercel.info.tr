@@ -2526,7 +2526,7 @@ def sync_to_github(
         )
         total_excluded = len(excluded_sensitive) + len(excluded_runtime)
 
-        # PUBLISH_SCOPE_EXACT kirli kaynak koruması: 4 SSoT aktif kaynak dosyasında sürüm satırı dışında
+        # PUBLISH_SCOPE_EXACT kirli kaynak koruması: 5 SSoT aktif kaynak dosyasında sürüm satırı dışında
         # commit edilmemiş geliştirme farkı varken yarım sürüm commit'ini ve erken vX.Y.Z etiketini engelle
         if is_root_repo and effective_scope == 'publish' and include_version_anchors:
             dirty_anchor_files = detect_dirty_non_version_anchor_changes(cfg['work_dir'], env=local_env)

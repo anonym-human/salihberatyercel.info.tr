@@ -77,12 +77,14 @@ PUBLIC_EDITABLE_FIELDS = {
         'gitAuthorEmail',
         'autoTagReleases',
         'includeReadme',
+        'repoDescriptionTemplate',
     ),
     'publishOptions': (
         'syncPublicConfigOnPublish',
         'requireSecretGuard',
         'autoBumpPatchIfNoChangelog',
         'syncRepoProtectionOnPublish',
+        'syncRepoMetadataOnPublish',
     ),
 }
 SENSITIVE_ALLOWED_FIELDS = {
@@ -161,6 +163,7 @@ PUBLIC_SCHEMA_TEMPLATE = {
             'changelogMaxBytes': 102400,
             'lockTimeoutSeconds': 60,
             'includeReadme': False,
+            'repoDescriptionTemplate': '',
         },
         'publishOptions': {
             '_aciklama': 'Editör \'Yayınla\' düğmesinin güvenlik kapısı, otomatik sürüm artışı, depo koruma kontrolü ve senkronizasyon davranışları.',
@@ -168,6 +171,7 @@ PUBLIC_SCHEMA_TEMPLATE = {
             'requireSecretGuard': True,
             'autoBumpPatchIfNoChangelog': True,
             'syncRepoProtectionOnPublish': False,
+            'syncRepoMetadataOnPublish': True,
         },
     },
     'sensitive': {
@@ -244,10 +248,12 @@ PUBLIC_ENV_MAPPING = (
     (('githubSync', 'changelogMaxBytes'), ('GITHUB_SYNC_CHANGELOG_MAX_BYTES',), 'int'),
     (('githubSync', 'lockTimeoutSeconds'), ('GITHUB_SYNC_LOCK_TIMEOUT',), 'int'),
     (('githubSync', 'includeReadme'), ('GITHUB_SYNC_INCLUDE_README',), 'bool'),
+    (('githubSync', 'repoDescriptionTemplate'), ('GITHUB_REPO_DESCRIPTION_TEMPLATE',), 'str'),
     (('publishOptions', 'syncPublicConfigOnPublish'), ('PUBLISH_SYNC_PUBLIC_CONFIG',), 'bool'),
     (('publishOptions', 'requireSecretGuard'), ('PUBLISH_REQUIRE_SECRET_GUARD',), 'bool'),
     (('publishOptions', 'autoBumpPatchIfNoChangelog'), ('PUBLISH_AUTO_BUMP_PATCH',), 'bool'),
     (('publishOptions', 'syncRepoProtectionOnPublish'), ('PUBLISH_SYNC_REPO_PROTECTION',), 'bool'),
+    (('publishOptions', 'syncRepoMetadataOnPublish'), ('PUBLISH_SYNC_REPO_METADATA',), 'bool'),
 )
 
 SENSITIVE_ENV_MAPPING = (
@@ -577,6 +583,9 @@ def _sanitize_public_section(raw_public, base_public=None):
     auto_tag = _get('githubSync', 'autoTagReleases')
     if auto_tag is not None:
         gh_t['autoTagReleases'] = _parse_bool(auto_tag, gh_t['autoTagReleases'])
+    desc_tpl = _get('githubSync', 'repoDescriptionTemplate')
+    if isinstance(desc_tpl, str):
+        gh_t['repoDescriptionTemplate'] = _strip_ctrl(desc_tpl)[:350]
 
     # publishOptions
     po_t = template['publishOptions']
@@ -585,6 +594,7 @@ def _sanitize_public_section(raw_public, base_public=None):
         'requireSecretGuard',
         'autoBumpPatchIfNoChangelog',
         'syncRepoProtectionOnPublish',
+        'syncRepoMetadataOnPublish',
     ):
         bval = _get('publishOptions', bkey)
         if bval is not None:
@@ -1487,10 +1497,12 @@ def build_flat_env_overlay(root_dir=ROOT_DIR, env_file=None):
         'GITHUB_SYNC_CHANGELOG_MAX_BYTES': str(pub['githubSync']['changelogMaxBytes']),
         'GITHUB_SYNC_LOCK_TIMEOUT': str(pub['githubSync']['lockTimeoutSeconds']),
         'GITHUB_SYNC_INCLUDE_README': _b(pub['githubSync']['includeReadme']),
+        'GITHUB_REPO_DESCRIPTION_TEMPLATE': str(pub['githubSync'].get('repoDescriptionTemplate', '')),
         'PUBLISH_SYNC_PUBLIC_CONFIG': _b(pub['publishOptions'].get('syncPublicConfigOnPublish', True)),
         'PUBLISH_REQUIRE_SECRET_GUARD': _b(pub['publishOptions'].get('requireSecretGuard', True)),
         'PUBLISH_AUTO_BUMP_PATCH': _b(pub['publishOptions'].get('autoBumpPatchIfNoChangelog', True)),
         'PUBLISH_SYNC_REPO_PROTECTION': _b(pub['publishOptions'].get('syncRepoProtectionOnPublish', False)),
+        'PUBLISH_SYNC_REPO_METADATA': _b(pub['publishOptions'].get('syncRepoMetadataOnPublish', True)),
     }
     return overlay, cfg
 
@@ -1539,6 +1551,7 @@ def validate_public_field_value(section, key, raw_value):
         ('publishOptions', 'requireSecretGuard'),
         ('publishOptions', 'autoBumpPatchIfNoChangelog'),
         ('publishOptions', 'syncRepoProtectionOnPublish'),
+        ('publishOptions', 'syncRepoMetadataOnPublish'),
     }
     if (section, key) in bool_fields:
         if isinstance(raw_value, bool):
@@ -1635,6 +1648,9 @@ def validate_public_field_value(section, key, raw_value):
         if not cleaned or not re.match(r'^[a-zA-Z0-9.-]{3,180}$', cleaned) or '..' in cleaned:
             return False, None, 'Geçerli bir alan adı girin (ör. salihberatyercel.info.tr).'
         return True, cleaned.lower(), ''
+
+    if (section, key) == ('githubSync', 'repoDescriptionTemplate'):
+        return True, cleaned[:350], ''
 
     if not cleaned:
         return False, None, 'Bu alan boş bırakılamaz.'
@@ -1957,6 +1973,8 @@ def get_automation_config_status(root_dir=ROOT_DIR, env_file=None):
             'requireSecretGuard': bool(pub['publishOptions'].get('requireSecretGuard', True)),
             'autoBumpPatchIfNoChangelog': bool(pub['publishOptions'].get('autoBumpPatchIfNoChangelog', True)),
             'syncRepoProtectionOnPublish': bool(pub['publishOptions'].get('syncRepoProtectionOnPublish', False)),
+            'syncRepoMetadataOnPublish': bool(pub['publishOptions'].get('syncRepoMetadataOnPublish', True)),
+            'repoDescriptionTemplate': str(pub['githubSync'].get('repoDescriptionTemplate', '')),
         },
         'sensitivePresence': {
             'serverConfigured': has_server_target,

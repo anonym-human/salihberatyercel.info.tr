@@ -2,7 +2,7 @@
 
 **Salih Berat YERCEL**'in seküler ve demokrat sosyal liberal bakışla politika üretimi ve kamu düşüncesi notlarını yayınladığı; sıfır harici paket bağımlılıklı, fail-closed güvenlik kapılı ve **%100 Zero-JS (HTML5 + CSS3)** statik site üretici editörüdür.
 
-- **Sürüm:** `V1.2.0`
+- **Sürüm:** `V1.2.6`
 - **Lisans:** GNU GPL v3.0 ([LICENSE](LICENSE))
 - **Mimari Sözleşme (SSoT):** [contract.md](contract.md)
 

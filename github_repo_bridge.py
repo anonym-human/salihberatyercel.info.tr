@@ -27,7 +27,7 @@ import subprocess
 import sys
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
-from urllib.request import Request, urlopen
+from urllib.request import ProxyHandler, Request, build_opener, urlopen
 
 from sync_security import is_placeholder_value
 
@@ -1295,6 +1295,10 @@ def sync_github_repo_protection(
     }
     secret_vals = (gh_token,)
 
+    parsed_base = urlparse(safe_base)
+    is_loopback_api = (parsed_base.hostname or '').lower() in ('127.0.0.1', 'localhost', '::1', '[::1]')
+    api_opener = build_opener(ProxyHandler({})) if is_loopback_api else None
+
     def _api_call(method, path, payload=None):
         url = f'{safe_base}{path}'
         req_headers = dict(headers)
@@ -1304,7 +1308,8 @@ def sync_github_repo_protection(
             req_headers['Content-Type'] = 'application/json; charset=utf-8'
         req = Request(url, data=data, headers=req_headers, method=method)
         try:
-            with urlopen(req, timeout=timeout) as resp:
+            open_fn = api_opener.open if api_opener is not None else urlopen
+            with open_fn(req, timeout=timeout) as resp:
                 raw = resp.read(262144).decode('utf-8', errors='replace')
                 parsed = json.loads(raw) if raw.strip() else {}
                 return getattr(resp, 'status', 200), parsed, ''
@@ -1314,6 +1319,11 @@ def sync_github_repo_protection(
                 err_body = sanitize_git_output(exc.read(512).decode('utf-8', errors='replace'), secret_values=secret_vals)
             except Exception:
                 pass
+            finally:
+                try:
+                    exc.close()
+                except Exception:
+                    pass
             return exc.code, {}, err_body
         except (URLError, TimeoutError, OSError) as exc:
             return 0, {}, sanitize_git_output(str(exc), secret_values=secret_vals)
@@ -1541,6 +1551,302 @@ def install_local_repo_hooks(root_dir, sync_script_path=None, sync_mode='project
     return bool(prot_res.get('ok'))
 
 
+REPO_METADATA_VERSION_RE = re.compile(r'\b([Vv])(\d+\.\d+\.\d+)\b')
+MAX_REPO_DESCRIPTION_LEN = 350
+
+
+def _build_target_repo_description(existing_desc, version, description_template=''):
+    """GitHub depo `About / Description` metni için hedef sürüm açıklamasını üretir.
+
+    Öncelik:
+    1. `description_template` tanımlıysa `{version}` yer tutucusunu aktif sürümle doldurur.
+    2. Mevcut `description` içinde `V1.2.3` / `v1.2.3` sürüm ibaresi varsa öneki koruyarak günceller.
+    3. İkisi de yoksa mevcut açıklamaya dokunmadan `None` döndürür (non-destructive).
+    """
+    clean_ver = _strip_ctrl(version)
+    if not clean_ver:
+        return None
+    tmpl = _strip_ctrl(description_template)
+    if tmpl:
+        rendered = tmpl.replace('{version}', clean_ver).replace('{VERSION}', clean_ver)
+        return _strip_ctrl(rendered)[:MAX_REPO_DESCRIPTION_LEN]
+    cur = _strip_ctrl(existing_desc)
+    if not cur:
+        return None
+    if not REPO_METADATA_VERSION_RE.search(cur):
+        return None
+    ver_digits = clean_ver[1:] if clean_ver[:1] in ('V', 'v') else clean_ver
+
+    def _replace_ver(match):
+        prefix = match.group(1)
+        return f'{prefix}{ver_digits}'
+
+    updated = REPO_METADATA_VERSION_RE.sub(_replace_ver, cur)
+    return _strip_ctrl(updated)[:MAX_REPO_DESCRIPTION_LEN]
+
+
+def sync_github_repo_metadata(
+    root_dir,
+    version='',
+    description_template='',
+    env_file=None,
+    dry_run=False,
+    api_base='https://api.github.com',
+    timeout=8,
+    remote_url_override='',
+):
+    """GitHub deposunun `About / Description` meta verisini idempotent ve fail-safe senkronize eder.
+
+    - Yalnızca `https://api.github.com` veya yerel loopback (`127.0.0.1` / `localhost` / `::1`) kabul eder.
+    - Mevcut açıklamada sürüm ibaresi varsa veya `description_template` tanımlıysa `PATCH /repos/{owner}/{repo}` uygular.
+    - Açıklama zaten eşitse gereksiz `PATCH` atmaz (`already_synced`).
+    - Token eksikliği, yetersiz izin (`401`/`403`) veya ağ hatası durumunda sessizce yutmak yerine
+      açık Türkçe durum nesnesi döndürür (`nonBlocking=True`, sıfır sır sızıntısı).
+    """
+    ok_base, safe_base = _is_allowed_github_api_base(api_base)
+    if not ok_base:
+        return {
+            'ok': True,
+            'nonBlocking': True,
+            'status': 'skipped',
+            'wouldUpdate': False,
+            'updated': False,
+            'message': 'Geçersiz GitHub API taban adresi; depo açıklama senkronizasyonu atlandı.',
+        }
+
+    from automation_config import build_flat_env_overlay
+
+    file_env, _ = build_flat_env_overlay(root_dir=root_dir, env_file=env_file)
+    gh_token = resolve_git_auth_token(file_env)
+    repo_info = discover_local_git_repo(root_dir)
+    remote_url = _strip_ctrl(
+        remote_url_override
+        or os.environ.get('GITHUB_SYNC_REMOTE_URL', '')
+        or file_env.get('GITHUB_SYNC_REMOTE_URL', '')
+        or repo_info.get('remoteUrl', '')
+        or DEFAULT_REMOTE_URL
+    )
+    owner, repo = parse_github_owner_repo(remote_url)
+    if not owner or not repo:
+        return {
+            'ok': True,
+            'nonBlocking': True,
+            'status': 'skipped',
+            'wouldUpdate': False,
+            'updated': False,
+            'message': 'GitHub depo sahibi/adı çözümlenemedi; depo açıklama senkronizasyonu atlandı.',
+        }
+
+    eff_template = _strip_ctrl(
+        description_template
+        or os.environ.get('GITHUB_REPO_DESCRIPTION_TEMPLATE', '')
+        or file_env.get('GITHUB_REPO_DESCRIPTION_TEMPLATE', '')
+    )
+
+    if not gh_token:
+        return {
+            'ok': True,
+            'nonBlocking': True,
+            'status': 'skipped',
+            'repo': f'{owner}/{repo}',
+            'wouldUpdate': False,
+            'updated': False,
+            'message': (
+                f'GitHub API belirteci tanımlı değil; {owner}/{repo} About/Description meta verisi '
+                'kontrol edilemedi (yayın etkilenmedi).'
+            ),
+        }
+
+    headers = {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': f'Bearer {gh_token}',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'SalihBeratYercel-Repo-Bridge/1.0',
+    }
+    secret_vals = (gh_token,)
+
+    parsed_base = urlparse(safe_base)
+    is_loopback_api = (parsed_base.hostname or '').lower() in ('127.0.0.1', 'localhost', '::1', '[::1]')
+    api_opener = build_opener(ProxyHandler({})) if is_loopback_api else None
+
+    def _api_call(method, path, payload=None):
+        url = f'{safe_base}{path}'
+        req_headers = dict(headers)
+        data = None
+        if payload is not None:
+            data = json.dumps(payload, ensure_ascii=False).encode('utf-8')
+            req_headers['Content-Type'] = 'application/json; charset=utf-8'
+        req = Request(url, data=data, headers=req_headers, method=method)
+        try:
+            open_fn = api_opener.open if api_opener is not None else urlopen
+            with open_fn(req, timeout=timeout) as resp:
+                raw = resp.read(262144).decode('utf-8', errors='replace')
+                parsed = json.loads(raw) if raw.strip() else {}
+                return getattr(resp, 'status', 200), parsed, ''
+        except HTTPError as exc:
+            err_body = ''
+            try:
+                err_body = sanitize_git_output(exc.read(512).decode('utf-8', errors='replace'), secret_values=secret_vals)
+            except Exception:
+                pass
+            finally:
+                try:
+                    exc.close()
+                except Exception:
+                    pass
+            return exc.code, {}, err_body
+        except (URLError, TimeoutError, OSError) as exc:
+            return 0, {}, sanitize_git_output(str(exc), secret_values=secret_vals)
+
+    repo_path = f'/repos/{owner}/{repo}'
+    g_code, g_data, g_err = _api_call('GET', repo_path)
+    if g_code == 0:
+        return {
+            'ok': True,
+            'nonBlocking': True,
+            'status': 'offline',
+            'repo': f'{owner}/{repo}',
+            'wouldUpdate': False,
+            'updated': False,
+            'message': f'GitHub API erişilemedi (çevrimdışı); depo açıklaması eşitlenemedi ({g_err}).',
+        }
+    if g_code in (401, 403):
+        return {
+            'ok': True,
+            'nonBlocking': True,
+            'status': 'insufficient_permission',
+            'repo': f'{owner}/{repo}',
+            'httpStatus': g_code,
+            'wouldUpdate': False,
+            'updated': False,
+            'message': (
+                f'GitHub belirteci depo meta verisini okuyamadı (HTTP {g_code}); '
+                'About/Description eşitlemesi için token iznini (Administration: write / repo) kontrol edin.'
+            ),
+        }
+    if g_code == 404:
+        return {
+            'ok': True,
+            'nonBlocking': True,
+            'status': 'repo_not_found',
+            'repo': f'{owner}/{repo}',
+            'httpStatus': g_code,
+            'wouldUpdate': False,
+            'updated': False,
+            'message': f'GitHub deposu ({owner}/{repo}) API üzerinde bulunamadı (HTTP 404); açıklama güncellenemedi.',
+        }
+    if g_code != 200 or not isinstance(g_data, dict):
+        return {
+            'ok': True,
+            'nonBlocking': True,
+            'status': 'error',
+            'repo': f'{owner}/{repo}',
+            'httpStatus': g_code,
+            'wouldUpdate': False,
+            'updated': False,
+            'message': f'GitHub depo meta verisi alınamadı (HTTP {g_code}): {g_err or "beklenmeyen yanıt"}.',
+        }
+
+    current_desc = _strip_ctrl(g_data.get('description') or '')
+    target_desc = _build_target_repo_description(current_desc, version, description_template=eff_template)
+    if target_desc is None:
+        return {
+            'ok': True,
+            'nonBlocking': True,
+            'status': 'noop',
+            'repo': f'{owner}/{repo}',
+            'description': current_desc,
+            'wouldUpdate': False,
+            'updated': False,
+            'message': (
+                f'GitHub depo açıklaması ({owner}/{repo}) sürüm etiketi veya şablon içermediğinden '
+                'değiştirilmeden korundu.'
+            ),
+        }
+
+    if current_desc == target_desc:
+        return {
+            'ok': True,
+            'nonBlocking': True,
+            'status': 'already_synced',
+            'repo': f'{owner}/{repo}',
+            'description': current_desc,
+            'wouldUpdate': False,
+            'updated': False,
+            'message': f'GitHub depo açıklaması ({owner}/{repo}) {version} ile zaten güncel.',
+        }
+
+    if dry_run:
+        return {
+            'ok': True,
+            'nonBlocking': True,
+            'status': 'dry_run',
+            'repo': f'{owner}/{repo}',
+            'previousDescription': current_desc,
+            'description': target_desc,
+            'wouldUpdate': True,
+            'updated': False,
+            'message': (
+                f'Deneme modu: {owner}/{repo} GitHub depo açıklaması güncellenecek '
+                f'("{current_desc}" → "{target_desc}").'
+            ),
+        }
+
+    p_code, p_data, p_err = _api_call('PATCH', repo_path, payload={'description': target_desc})
+    if p_code == 200:
+        final_desc = _strip_ctrl((p_data or {}).get('description') or target_desc)
+        return {
+            'ok': True,
+            'nonBlocking': True,
+            'status': 'updated',
+            'repo': f'{owner}/{repo}',
+            'httpStatus': p_code,
+            'previousDescription': current_desc,
+            'description': final_desc,
+            'wouldUpdate': True,
+            'updated': True,
+            'message': f'GitHub depo açıklaması ({owner}/{repo}) {version} ile güncellendi.',
+        }
+    if p_code == 0:
+        return {
+            'ok': True,
+            'nonBlocking': True,
+            'status': 'offline',
+            'repo': f'{owner}/{repo}',
+            'wouldUpdate': True,
+            'updated': False,
+            'message': f'GitHub depo açıklaması güncellenemedi (ağ kesintisi: {p_err}).',
+        }
+    if p_code in (401, 403):
+        return {
+            'ok': True,
+            'nonBlocking': True,
+            'status': 'insufficient_permission',
+            'repo': f'{owner}/{repo}',
+            'httpStatus': p_code,
+            'previousDescription': current_desc,
+            'targetDescription': target_desc,
+            'wouldUpdate': True,
+            'updated': False,
+            'message': (
+                f'GitHub belirteci depo açıklamasını güncelleme yetkisine sahip değil (HTTP {p_code}); '
+                'Fine-Grained PAT için "Administration: Read and write" veya klasik PAT için "repo" kapsamı gerekir.'
+            ),
+        }
+    return {
+        'ok': True,
+        'nonBlocking': True,
+        'status': 'error',
+        'repo': f'{owner}/{repo}',
+        'httpStatus': p_code,
+        'previousDescription': current_desc,
+        'targetDescription': target_desc,
+        'wouldUpdate': True,
+        'updated': False,
+        'message': f'GitHub depo açıklaması güncellenemedi (HTTP {p_code}): {p_err or "API hatası"}.',
+    }
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description='Salih Berat YERCEL — Yerel SHA-1 Git & GitHub Depo Köprüsü Denetim Aracı.'
@@ -1556,6 +1862,13 @@ def main(argv=None):
         action='store_true',
         help='GitHub main dal koruması (force-push kapalı, zorunlu CI / verify) ve v* etiket korumasını idempotent/non-blocking denetler ve uygular.',
     )
+    parser.add_argument(
+        '--sync-repo-metadata',
+        action='store_true',
+        help='GitHub deposunun About/Description meta verisini aktif sürümle idempotent eşitler.',
+    )
+    parser.add_argument('--version', default='', help='Meta veri eşitlemesi için hedef sürüm (örn. V1.2.5).')
+    parser.add_argument('--description-template', default='', help='İsteğe bağlı {version} şablonlu depo açıklaması.')
     parser.add_argument('--branch', default='main', help='Depo koruması için hedef dal (varsayılan: main).')
     parser.add_argument('--env-file', default=None, help='Özel .env yapılandırma dosyası yolu.')
     parser.add_argument('--dry-run', action='store_true', help='Değişiklik uygulamadan deneme kontrolü yürütür.')
@@ -1564,6 +1877,28 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     root_dir = os.path.abspath(args.root_dir)
+    if args.sync_repo_metadata:
+        ver_val = args.version
+        if not ver_val:
+            try:
+                from github_sync import detect_project_version
+                ver_val = detect_project_version(root_dir)
+            except Exception:
+                ver_val = ''
+        res = sync_github_repo_metadata(
+            root_dir=root_dir,
+            version=ver_val,
+            description_template=args.description_template,
+            env_file=args.env_file,
+            dry_run=bool(args.dry_run),
+            api_base=args.api_base,
+        )
+        if args.json:
+            print(json.dumps(res, ensure_ascii=False, indent=2))
+        else:
+            print(res.get('message', ''))
+        return 0
+
     if args.sync_repo_protection:
         res = sync_github_repo_protection(
             root_dir=root_dir,

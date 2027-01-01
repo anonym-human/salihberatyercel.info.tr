@@ -1,6 +1,6 @@
 # Mimari Sözleşme (`contract.md`) — `salihberatyercel.info.tr`
 
-- **Sürüm:** `V1.2.5` | **Lisans:** GNU GPL v3.0 (`LICENSE`) | **Açık Kaynak Depo:** `https://github.com/salihberatyercel/salihberatyercel.info.tr` (SHA-1, `main`)
+- **Sürüm:** `V1.2.6` | **Lisans:** GNU GPL v3.0 (`LICENSE`) | **Açık Kaynak Depo:** `https://github.com/salihberatyercel/salihberatyercel.info.tr` (SHA-1, `main`)
 - **Odak:** Politika üretmeye ve düşünmeye odaklanan, **Seküler ve Demokrat Sosyal Liberal** birey **Salih Berat YERCEL** için **Çok Sayfalı %100 Sıfır-JS (HTML5 + CSS3) Kişisel Düşünce ve Politika Notları Platformu ile Statik Site Üretici Editörü**.
 - **Rol:** Bu belge projenin tek doğruluk kaynağıdır (SSoT). Her kural mevcut kaynak kodla birebir doğrulanmıştır; uygulama değişikliği yapan ajanlar bu sözleşmeyi eşzamanlı güncel tutmak zorundadır.
 
@@ -29,7 +29,7 @@
 |---|---|
 | **%100 Zero-JS Statik Çıktı** | `son-hal/` ve `.zip` çıktısında `.js`, `<script>` (JSON-LD dâhil), `<object>`/`<embed>`/`<applet>`/`<foreignObject>`, inline `on*`, `srcdoc`, kötücül `<meta http-equiv="refresh">` ve `javascript:`/`vbscript:`/çalıştırılabilir `data:` URI **KESİNLİKLE YASAK** (tek SSoT denetçi: `sync_security.py`). |
 | **Sır İzolasyonu** | API anahtarı, PAT, Zone ID, `DEPLOY_TOKEN` veya SSH özel anahtarı asla `SBS.state`, `localStorage`, `sessionStorage`, `IndexedDB`, `kayıtlar/*.json`, `son-hal/`, `.zip` veya takip edilen `otomasyon-ayarlari.json` (`sensitive` daima `""`) içine yazılamaz. Gerçek sırlar yalnızca `.gitignore` + `0600` korumalı `otomasyon-ayarlari.yerel.json` (`POST /api/automation-config/inject`) veya ortam değişkeninde kalır; tüm API/log çıktıları `***` ile maskelenir. |
-| **4 SSoT Sürüm Çapası** | `Editör.html`, `js/core/namespace.js` (`EDITOR_VERSION`), `js/core/defaults.js` (`__editorMeta.version`) ve `contract.md` daima aynı semantik sürümü taşır (`python3 publish_pipeline.py --verify-versions`). |
+| **5 SSoT Sürüm Çapası** | `Editör.html`, `js/core/namespace.js` (`EDITOR_VERSION`), `js/core/defaults.js` (`__editorMeta.version`), `contract.md` ve `README.md` daima aynı semantik sürümü taşır (`python3 publish_pipeline.py --verify-versions`). |
 | **5 Profilli FSM Disiplini** | `[ORCHESTRATE] ──► [ARCHITECT] ──► [CODE] ──► [DEBUG (Canlı Tarayıcı Zorunlu)] ──► [PRESENTER]`. `DEBUG` kapısı geçmeden `PRESENTER` kilitlidir. |
 
 ---
@@ -40,8 +40,8 @@
 
 ```text
 salihberatyercel.info.tr/
-├── Editör.html                  # Karanlık stüdyo kabuğu (V1.2.0, logosuz yalın başlık, editör faviconlu), 6 sekme, önizleme çubuğu, modallar, 34 defer betik
-├── contract.md                  # Bağlayıcı mimari sözleşme (SSoT, V1.2.0)
+├── Editör.html                  # Karanlık stüdyo kabuğu (logosuz yalın başlık, editör faviconlu), 6 sekme, önizleme çubuğu, modallar, 34 defer betik
+├── contract.md                  # Bağlayıcı mimari sözleşme (SSoT)
 ├── DEGISIKLIKLER.md             # Aktif değişiklik yorum günlüğü (`SBY-ENTRY-START`/`END`, 100 KB rotasyon)
 ├── Arşiv/Değişiklikler/.gitkeep # 100 KB aşımında oluşan kronolojik arşiv dizini
 ├── LICENSE                      # GNU GPL v3.0
@@ -54,7 +54,7 @@ salihberatyercel.info.tr/
 ├── automation_config.py         # Fail-closed yapılandırma birleştirici, 11 alanlı 0600 enjeksiyon, `***` maskeleme
 ├── publish_pipeline.py          # Tek tık tam otomatik yayın hattı (SSE, preflight, rollback, `--verify-versions`, `--dry-run`)
 ├── github_sync.py               # Değişiklik günlüğü entegreli ve sızıntısız Git senkron motoru
-├── github_repo_bridge.py        # SHA-1 .git algılama, host-kapsamlı kimlik ortamı, tarihçe uzlaştırma
+├── github_repo_bridge.py        # SHA-1 .git algılama, host-kapsamlı kimlik ortamı, tarihçe uzlaştırma, `sync_github_repo_metadata` (`PATCH /repos/{owner}/{repo}`)
 ├── sync_security.py             # Sır taraması, `.gitignore` motoru, Zero-JS `validate_son_hal_bundle` SSoT denetçisi
 ├── changelog_manager.py         # `DEGISIKLIKLER.md` yazıcı, 100 KB rotasyon, checkpoint ve release-notes üreticisi
 ├── cloudflare_purge.py          # Cloudflare API v4 Purge Everything modülü ve CLI
@@ -91,7 +91,7 @@ salihberatyercel.info.tr/
   "contact": { "enabled": true, "heading": "İletişim ve Bağlantılar", "email": "iletisim@salihberatyercel.info.tr", "links": [] },
   "appearance": { "accentPalette": "republic-navy", "fontScale": "normal", "portraitStyle": "editorial-frame" },
   "deployConfig": { "url": "http://127.0.0.1:8765/deploy", "token": "" },
-  "__editorMeta": { "version": "V1.2.5", "revision": 1, "savedAt": 0, "activeTab": "tab-profile", "currentPreviewPage": "ana-sayfa", "currentPreviewAnchor": "", "viewport": "desktop" }
+  "__editorMeta": { "version": "V1.2.6", "revision": 1, "savedAt": 0, "activeTab": "tab-profile", "currentPreviewPage": "ana-sayfa", "currentPreviewAnchor": "", "viewport": "desktop" }
 }
 ```
 

@@ -153,10 +153,11 @@ VERSION_ANCHOR_FILES = (
     'js/core/namespace.js',
     'js/core/defaults.js',
     'contract.md',
+    'README.md',
 )
 PUBLISH_SCOPE_EXACT = PUBLISH_CONTENT_SCOPE_EXACT | set(VERSION_ANCHOR_FILES)
 
-# 4 SSoT sürüm çapasındaki yalnız sürüm satırı desenleri (sürüm dışı kirli diff tespiti için).
+# 5 SSoT sürüm çapasındaki yalnız sürüm satırı desenleri (sürüm dışı kirli diff tespiti için).
 _VERSION_ANCHOR_LINE_NORMALIZERS = {
     'Editör.html': (
         (re.compile(r'(<title>[^<]*?\()V\d+\.\d+\.\d+(\)</title>)'), r'\g<1>V__ANCHOR__\g<2>'),
@@ -178,6 +179,9 @@ _VERSION_ANCHOR_LINE_NORMALIZERS = {
     'contract.md': (
         (re.compile(r'(-\s*\*\*Sürüm:\*\*\s*`)V\d+\.\d+\.\d+(`)'), r'\g<1>V__ANCHOR__\g<2>'),
         (re.compile(r'("version":\s*")V\d+\.\d+\.\d+(")'), r'\g<1>V__ANCHOR__\g<2>'),
+    ),
+    'README.md': (
+        (re.compile(r'(-\s*\*\*Sürüm:\*\*\s*`)V\d+\.\d+\.\d+(`)'), r'\g<1>V__ANCHOR__\g<2>'),
     ),
 }
 
@@ -760,7 +764,7 @@ def is_publish_scope_path(relpath, include_version_anchors=True):
 
 
 def _normalize_version_anchor_text(relpath, text):
-    """4 SSoT sürüm çapasındaki yalnız resmi sürüm satırlarını sabit yer tutucuyla normalize eder."""
+    """5 SSoT sürüm çapasındaki yalnız resmi sürüm satırlarını sabit yer tutucuyla normalize eder."""
     out = str(text or '').replace('\r\n', '\n')
     for pattern, repl in _VERSION_ANCHOR_LINE_NORMALIZERS.get(relpath, ()):
         out = pattern.sub(repl, out, count=1)
@@ -768,7 +772,7 @@ def _normalize_version_anchor_text(relpath, text):
 
 
 def detect_dirty_non_version_anchor_changes(work_dir, env=None):
-    """4 SSoT sürüm dosyasında (`Editör.html`, `namespace.js`, `defaults.js`, `contract.md`) sürüm satırı dışında commit edilmemiş geliştirme değişikliği varsa listeler.
+    """5 SSoT sürüm dosyasında (`Editör.html`, `namespace.js`, `defaults.js`, `contract.md`, `README.md`) sürüm satırı dışında commit edilmemiş geliştirme değişikliği varsa listeler.
 
     [TESPİT EDİLEN SÜRÜM: V9.12.0] -> [DÜZELTİLEN SÜRÜM: V9.13.0]
     [HATA NEDENİ] `PUBLISH_SCOPE_EXACT` içindeki aktif kaynak dosyalarında sürüm satırı dışında commit edilmemiş geliştirme değişiklikleri varken `scope='publish'` çalıştırıldığında eksik/yarım kaynak commit'i atılıp erken `vX.Y.Z` etiketi basılabiliyordu.

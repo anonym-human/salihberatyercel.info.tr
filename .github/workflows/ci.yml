@@ -44,7 +44,7 @@ jobs:
           sh -n .githooks/commit-msg
           echo "Kabuk betiği sözdizimi denetimi geçti."
 
-      - name: 4 SSoT sürüm çapası eşleşme denetimi
+      - name: 5 SSoT sürüm çapası eşleşme denetimi
         run: python3 publish_pipeline.py --verify-versions
 
       - name: Otomasyon yapılandırması doğrulaması (fail-closed)

@@ -156,6 +156,9 @@ window.SalihBeratStudio.registerModule('tabs/tab-publish', function (SBS) {
         </div>
         <div id="githubSyncStatus" class="son-hal-inline-status" role="status" aria-live="polite" style="margin-top:6px;">
           ${escapeHtml((SBS.persistence.lastGithubSync && SBS.persistence.lastGithubSync.message) || 'GitHub senkronizasyonu allowlist ve sıfır-sızıntı kapısıyla çalışır.')}
+          ${(SBS.persistence.lastGithubSync && SBS.persistence.lastGithubSync.repoMetadata && SBS.persistence.lastGithubSync.repoMetadata.message)
+            ? `<div style="margin-top:4px; opacity:0.9;"><strong>Depo Meta Veri:</strong> ${escapeHtml(SBS.persistence.lastGithubSync.repoMetadata.message)}</div>`
+            : ''}
         </div>
       </div>
 

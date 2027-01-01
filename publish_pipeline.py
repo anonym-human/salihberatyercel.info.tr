@@ -54,7 +54,7 @@ from cloudflare_purge import (
     load_cloudflare_config,
     purge_everything as cf_purge_everything,
 )
-from github_repo_bridge import sanitize_git_output
+from github_repo_bridge import sanitize_git_output, sync_github_repo_metadata
 from github_sync import (
     CORE_PAGE_LABELS,
     DEFAULT_ENV_FILES,
@@ -152,7 +152,7 @@ def _atomic_write_text(filepath, content_str):
 
 
 def sync_project_version_anchors(root_dir, new_version):
-    """4 bağlayıcı SSoT sürüm çapasını (`Editör.html`, `namespace.js`, `defaults.js`, `contract.md`) günceller.
+    """5 bağlayıcı SSoT sürüm çapasını (`Editör.html`, `namespace.js`, `defaults.js`, `contract.md`, `README.md`) günceller.
 
     Dönüş: Geri alma (rollback) için önceki dosya içerikleri sözlüğü `{abs_path: old_text}`.
     """
@@ -166,6 +166,7 @@ def sync_project_version_anchors(root_dir, new_version):
         os.path.join(root_dir, 'js', 'core', 'namespace.js'),
         os.path.join(root_dir, 'js', 'core', 'defaults.js'),
         os.path.join(root_dir, 'contract.md'),
+        os.path.join(root_dir, 'README.md'),
     )
     for path in targets:
         if os.path.isfile(path) and not os.path.islink(path):
@@ -197,6 +198,12 @@ def sync_project_version_anchors(root_dir, new_version):
             )
             ed_txt = re.sub(
                 r'(YÜKSEK ÖNCELİKLİ SİSTEM YÖNERGESİ \()V\d+\.\d+\.\d+(\))',
+                rf'\g<1>{new_version}\g<2>',
+                ed_txt,
+                count=1,
+            )
+            ed_txt = re.sub(
+                r'(SALİH BERAT YERCEL EDİTÖR )V\d+\.\d+\.\d+(\))',
                 rf'\g<1>{new_version}\g<2>',
                 ed_txt,
                 count=1,
@@ -260,7 +267,20 @@ def sync_project_version_anchors(root_dir, new_version):
             )
             if con_txt != snapshots[con_path]:
                 _atomic_write_text(con_path, con_txt)
-    except OSError:
+
+        # 5. README.md (depo ana sayfasında görünen canlı sürüm satırı)
+        rm_path = targets[4]
+        if rm_path in snapshots:
+            rm_txt = snapshots[rm_path]
+            rm_txt = re.sub(
+                r'(-\s*\*\*Sürüm:\*\*\s*`)V\d+\.\d+\.\d+(`)',
+                rf'\g<1>{new_version}\g<2>',
+                rm_txt,
+                count=1,
+            )
+            if rm_txt != snapshots[rm_path]:
+                _atomic_write_text(rm_path, rm_txt)
+    except Exception:
         _restore_file_snapshots(snapshots)
         raise
 
@@ -268,7 +288,7 @@ def sync_project_version_anchors(root_dir, new_version):
 
 
 def verify_project_version_anchors(root_dir=ROOT_DIR):
-    """4 SSoT sürüm çapasının (`Editör.html`, `js/core/namespace.js`, `js/core/defaults.js`, `contract.md`) aynı semantik sürümü taşıdığını doğrular."""
+    """5 SSoT sürüm çapasının (`Editör.html`, `js/core/namespace.js`, `js/core/defaults.js`, `contract.md`, `README.md`) aynı semantik sürümü taşıdığını doğrular."""
     anchor_specs = (
         ('Editör.html', 'title', re.compile(r'<title>[^<]*?\((V\d+\.\d+\.\d+)\)</title>')),
         ('Editör.html', 'badge', re.compile(r'id="editorVersionBadge">[^<]*?•\s*(V\d+\.\d+\.\d+)</span>')),
@@ -280,6 +300,7 @@ def verify_project_version_anchors(root_dir=ROOT_DIR):
         ('js/core/defaults.js', '__editorMeta.version', re.compile(r"__editorMeta:\s*\{\s*version:\s*'(V\d+\.\d+\.\d+)'")),
         ('contract.md', 'header_version', re.compile(r'-\s*\*\*Sürüm:\*\*\s*`(V\d+\.\d+\.\d+)`')),
         ('contract.md', 'schema_version', re.compile(r'"version":\s*"(V\d+\.\d+\.\d+)"')),
+        ('README.md', 'header_version', re.compile(r'-\s*\*\*Sürüm:\*\*\s*`(V\d+\.\d+\.\d+)`')),
     )
 
     file_cache = {}
@@ -1093,6 +1114,7 @@ def run_full_publish_pipeline(
     publish_mode='release',
     sync_scope='all',
     github_overrides=None,
+    github_api_base='https://api.github.com',
     progress_callback=None,
 ):
     """Tek tıkla uçtan uca otomatik yayın: Tekil Kilit + Güvenlik Kapısı -> Derleme -> Salt-Okunur GitHub Ön Kontrol -> Sunucu -> Cloudflare -> Sürüm Numaralı GitHub.
@@ -1747,6 +1769,13 @@ def run_full_publish_pipeline(
                     rollback_snapshots = sync_project_version_anchors(root_dir, next_ver)
                     rollback_snapshots[changelog_path] = old_changelog_text
 
+                    if len(rollback_snapshots) >= 6:
+                        ver_chk = verify_project_version_anchors(root_dir=root_dir)
+                        if not ver_chk.get('ok'):
+                            raise RuntimeError(
+                                'Sürüm çapası doğrulaması başarısız: ' + '; '.join(ver_chk.get('mismatches') or [])
+                            )
+
                     append_res = append_changelog_entry(
                         changelog_path,
                         gh_cfg['archive_dir'],
@@ -1769,6 +1798,7 @@ def run_full_publish_pipeline(
                         'js/core/namespace.js',
                         'js/core/defaults.js',
                         'contract.md',
+                        'README.md',
                     ]
                     try:
                         updated_rel_paths.append(os.path.relpath(changelog_path, root_dir).replace(os.sep, '/'))
@@ -1793,7 +1823,7 @@ def run_full_publish_pipeline(
                         'errorCode': 'changelog_lock_timeout' if isinstance(exc, TimeoutError) else 'changelog_write_error',
                         'message': (
                             f'Otomatik sürüm veya DEGISIKLIKLER.md yazımı tamamlanamadı ({safe_exc}); '
-                            '4 sürüm dosyası atomik olarak önceki haline geri alındı.'
+                            '5 sürüm dosyası atomik olarak önceki haline geri alındı.'
                         ),
                     }
 
@@ -1812,7 +1842,7 @@ def run_full_publish_pipeline(
                 include_version_anchors=include_version_anchors,
             )
             gh_stage['version'] = active_version
-            # Commit push başarısız olduysa 4 sürüm dosyasını ve günlüğü geri al;
+            # Commit push başarısız olduysa 5 sürüm dosyasını ve günlüğü geri al;
             # commit gönderilip yalnız etiket push başarısız olduysa (`partial`) geri alma yapma!
             if (
                 auto_bumped
@@ -1824,6 +1854,30 @@ def run_full_publish_pipeline(
                 active_version = detect_project_version(root_dir)
                 auto_bumped = False
                 gh_stage['version'] = active_version
+
+        # AŞAMA 4b: GitHub Depo Meta Veri (About / Description) Eşitlemesi (non-blocking, idempotent)
+        repo_meta_res = None
+        if (
+            not skip_github_sync
+            and gh_cfg.get('enabled')
+            and pub_summary.get('syncRepoMetadataOnPublish', True)
+            and gh_stage.get('blockedBy') != 'server_error'
+            and gh_stage.get('status') in ('synced', 'noop', 'dry_run', 'partial')
+        ):
+            repo_meta_res = sync_github_repo_metadata(
+                root_dir=root_dir,
+                version=active_version,
+                description_template=pub_summary.get('repoDescriptionTemplate', ''),
+                env_file=env_file,
+                dry_run=bool(dry_run),
+                api_base=github_api_base,
+                remote_url_override=gh_cfg.get('remote_url', ''),
+            )
+            gh_stage['repoMetadata'] = repo_meta_res
+            if repo_meta_res.get('status') in ('updated', 'insufficient_permission', 'offline', 'error', 'dry_run'):
+                if repo_meta_res.get('message'):
+                    cur_gh_msg = str(gh_stage.get('message') or '').strip()
+                    gh_stage['message'] = (cur_gh_msg + ' ' + repo_meta_res['message']).strip()
         _emit_progress('github', gh_stage)
 
         server_warn = server_stage.get('status') in ('error', 'secret_blocked')
@@ -1880,6 +1934,15 @@ def run_full_publish_pipeline(
             summary_parts.append('GitHub sunucu hatası nedeniyle durduruldu')
         elif gh_warn:
             summary_parts.append(f"GitHub UYARI ({gh_status_val})")
+
+        if isinstance(repo_meta_res, dict):
+            rm_st = repo_meta_res.get('status')
+            if rm_st == 'updated':
+                summary_parts.append('GitHub depo açıklaması güncellendi')
+            elif rm_st == 'dry_run' and repo_meta_res.get('wouldUpdate'):
+                summary_parts.append('GitHub depo açıklaması güncellenecek (deneme)')
+            elif rm_st in ('insufficient_permission', 'offline', 'error'):
+                summary_parts.append(f'GitHub açıklama UYARI ({rm_st})')
 
         preserved_files = list(gh_stage.get('preservedLocalFiles') or [])
         if preserved_files:
@@ -1938,7 +2001,7 @@ def main(argv=None):
     )
     parser.add_argument('--env-file', default=None, help='Özel .env yapılandırma dosyası yolu.')
     parser.add_argument('--status', action='store_true', help='Sır sızdırmadan yayın hazırlık durumunu gösterir.')
-    parser.add_argument('--verify-versions', action='store_true', help='4 SSoT sürüm çapasının (Editör.html, namespace.js, defaults.js, contract.md) birebir eşitliğini doğrular.')
+    parser.add_argument('--verify-versions', action='store_true', help='5 SSoT sürüm çapasının (Editör.html, namespace.js, defaults.js, contract.md, README.md) birebir eşitliğini doğrular.')
     parser.add_argument('--dry-run', action='store_true', help='Uzak sunucu/GitHub değiştirmeden uçtan uca doğrulama ve sızıntı kontrolü yürütür.')
     parser.add_argument('--github-only', action='store_true', help='Yalnızca sürüm numaralı otomatik GitHub senkronunu çalıştırır.')
     parser.add_argument('--no-tag', action='store_true', help='GitHub senkronizasyonunda otomatik semantik Git etiketi (vX.Y.Z) oluşturmaz.')
@@ -1954,7 +2017,7 @@ def main(argv=None):
             print(json.dumps(ver_res, ensure_ascii=False, indent=2))
         else:
             if ver_res['ok']:
-                print(f"4 SSoT sürüm çapası doğrulandı: {ver_res['version']} ({ver_res['anchorsCount']} eşleşme).")
+                print(f"5 SSoT sürüm çapası doğrulandı: {ver_res['version']} ({ver_res['anchorsCount']} eşleşme).")
             else:
                 print(f"HATA: SSoT sürüm çapası uyumsuzluğu tespit edildi (beklenen: {ver_res['version']}):", file=sys.stderr)
                 for mm in ver_res['mismatches']:
