@@ -96,3 +96,14 @@ Dosya boyutu **100 KB (`102400` bayt)** sınırına ulaştığında veya yeni ka
 - **Açıklama:**
   Editörden tek tık otomatik yayın ile 16 dosya güncellendi (+0 eklendi, ~16 güncellendi, -0 silindi).
 <!-- SBY-ENTRY-END id="CHG-000010" -->
+
+<!-- SBY-ENTRY-START id="CHG-000011" seq="11" version="V1.2.7" timestamp="2027-01-01T21:07:38Z" kind="CONTENT" author="Salih Berat YERCEL Editör (Otomatik Yayın)" -->
+## [CHG-000011] V1.2.7 — 2027-01-01T21:07:38Z (CONTENT)
+- **Özet:** Seküler, Cumhuriyetçi ve Demokratik Sosyal Liberalizm. Cumhuriyetçilik ilkesini ekledim.
+- **Yazar:** Salih Berat YERCEL Editör (Otomatik Yayın)
+- **Etkilenen Dosyalar:** `son-hal/index.html`, `son-hal/sitemap.xml`
+- **Açıklama:**
+  Editörden tek tık otomatik yayın ile 2 dosya güncellendi (+0 eklendi, ~2 güncellendi, -0 silindi).
+  Yayın notu: Seküler, Cumhuriyetçi ve Demokratik Sosyal Liberalizm. Cumhuriyetçilik ilkesini ekledim.
+  Öne çıkan değişiklikler: Sayfa: Ana Sayfa (Kimlik ve Portre) (index.html).
+<!-- SBY-ENTRY-END id="CHG-000011" -->
