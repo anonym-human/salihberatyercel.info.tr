@@ -849,6 +849,43 @@ window.SalihBeratStudio.registerModule('guides/publish-guide-content', function 
           },
           {
             type: 'step',
+            title: 'Aynı sunucuda 2. veya ek alan adı ekleme (Tek tünel paylaşımı ve cert.pem tuzağı)'
+          },
+          {
+            type: 'note',
+            tone: 'warn',
+            text: '**Çoklu site ve {{cert.pem}} uyarısı:** (1) 512 MB RAM sunucuda ikinci bir site için yeni tünel/servis açmayın ve mevcut {{/etc/cloudflared/config.yml}} dosyasını yeni tünel UUID’siyle **ezmeyin**; aksi halde ilk site **Error 1033 / 530** ile yayından düşer. Tek bir aktif tünel birden fazla Cloudflare alan adına aynı anda hizmet verir. (2) {{cloudflared tunnel login}} ile alınan {{~/.cloudflared/cert.pem}} yalnızca **tek bir alan adına (zone)** yetkilidir; eski {{cert.pem}} dururken başka alan adı için {{route dns}} çalıştırırsanız {{cloudflared}} yeni alan adını eski bölgenin alt alan adı sanıp {{<yeni-alan>.<eski-alan>}} şeklinde yanlış CNAME kaydı oluşturur.'
+          },
+          {
+            type: 'code',
+            label: 'Mevcut tek tünele ek alan adı bağlama (Yer tutucusuz, cert.pem yenilemeli — Sunucu)',
+            lang: 'bash',
+            content: [
+              '# 1) Mevcut /etc/cloudflared/config.yml içindeki ingress: listesine ' + domain + ' ve ' + www + ' satırlarını',
+              '#    eski siteleri SİLMEDEN ekleyin, ardından doğrulayıp servisi yenileyin:',
+              'sudo cloudflared tunnel --config /etc/cloudflared/config.yml ingress validate',
+              'sudo systemctl restart cloudflared',
+              '# 2) CLI ile route dns kullanacaksanız önce eski cert.pem dosyasını yedekleyip yeni alan adını seçerek oturum açın:',
+              'mv ~/.cloudflared/cert.pem ~/.cloudflared/cert-yedek.pem',
+              'cloudflared tunnel login',
+              '# 3) Köşeli parantez (<...>) yazmadan aktif tünel UUID değerini config.yml içinden otomatik okuyup DNS ekleyin:',
+              'MEVCUT_TUNEL_UUID=$(awk \'/^tunnel:/ {gsub(/["\\x27\\r]/, "", $2); print $2; exit}\' /etc/cloudflared/config.yml)',
+              'echo "Aktif Tünel UUID: $MEVCUT_TUNEL_UUID"',
+              '[ -n "$MEVCUT_TUNEL_UUID" ] && cloudflared tunnel route dns --overwrite-dns "$MEVCUT_TUNEL_UUID" ' + domain,
+              '[ -n "$MEVCUT_TUNEL_UUID" ] && cloudflared tunnel route dns --overwrite-dns "$MEVCUT_TUNEL_UUID" ' + www
+            ].join('\n')
+          },
+          {
+            type: 'list',
+            ordered: false,
+            items: [
+              '**Alternatif (Panelden manuel — {{cert.pem}} değiştirmeden):** Cloudflare panelinde yeni alan adınızın **DNS → Records** ekranında {{@}} ve {{www}} için **Type: CNAME**, **Target: {{<MEVCUT_TUNEL_UUID>.cfargotunnel.com}}** ve **Proxied (Turuncu Bulut)** olarak iki kayıt ekleyebilirsiniz.',
+              '**Mavi (i) "CNAME flattening" bildirimi hata değildir:** Kök alan adı ({{' + domain + '}}) satırında Cloudflare’in gösterdiği *"CNAME records normally can not be on the zone apex. We use CNAME flattening to make it possible."* mesajı tamamen normal ve beklenen Tunnel davranışıdır. Sunucuda e-posta çalıştırmıyorsanız olası turuncu {{MX}} uyarısı da web sitenizi etkilemez.',
+              '**Yanlış DNS kaydı ve fazladan tünel temizliği:** Önceden eski {{cert.pem}} ile {{' + domain + '.<eski-alan>}} şeklinde yanlış bir CNAME oluştuysa eski alan adının Cloudflare **DNS → Records** ekranından silin; kullanılmayan fazladan tünel açtıysanız {{cloudflared tunnel delete <gereksiz-tunel>}} ile kaldırın.'
+            ]
+          },
+          {
+            type: 'step',
             title: 'HTTP isteklerini otomatik HTTPS’ye yönlendirme (Cloudflare kenarı)'
           },
           {
@@ -877,16 +914,16 @@ window.SalihBeratStudio.registerModule('guides/publish-guide-content', function 
           },
           {
             type: 'step',
-            title: '15.1. Zero-JS Uyumlu Cloudflare Ayarları (Çok Önemli — E-Posta Kırılmasını Önler)'
+            title: '15.1. Zero-JS (No-JS) Uyumlu Cloudflare Ayarları (Email Protection ve RUM Kapatma)'
           },
           {
             type: 'list',
             ordered: true,
             items: [
-              '**Email Address Obfuscation → Kapalı (OFF):** Cloudflare varsayılan olarak HTML içindeki e-posta adreslerini gizleyip tarayıcıda JavaScript ile çözmeye çalışır; Zero-JS {{script-src \'none\'}} politikamız nedeniyle ana sayfa {{index.html}} ({{#iletisim}}) şeridindeki {{mailto:}} bağlantısı *"Email Protection — You must enable Javascript"* hatasına düşer. Yeni Cloudflare panelinde eski *Scrape Shield* menüsü kaldırılmıştır: üst arama çubuğuna ({{Ctrl+K}} / {{⌘K}}) {{Email Address Obfuscation}} yazın veya sol menüden **Security → Settings** (bazı hesaplarda **WAF → Settings** → *Client-side abuse*) sayfasına girip **Email Address Obfuscation** anahtarını **Kapalı (OFF)** yapın.',
+              '**Email Protection / Email Address Obfuscation → Kapalı (OFF):** Cloudflare varsayılan olarak HTML içindeki e-posta adreslerini {{/cdn-cgi/l/email-protection}} adresine çevirip {{email-decode.min.js}} betiğiyle tarayıcıda çözmeye çalışır. No-JS ({{script-src \'none\'}}) kuralımız nedeniyle ana sayfa {{index.html}} ({{#iletisim}}) şeridindeki {{mailto:}} bağlantısı *"Email Protection — You must enable Javascript"* hatasına düşer. Kapatmak için Cloudflare panelinde üst arama çubuğuna ({{Ctrl+K}} / {{⌘K}}) {{Email Address Obfuscation}} yazın veya sol menüden **Security → Settings** (bazı hesaplarda **WAF → Settings** → *Client-side abuse*, eski arayüzde **Scrape Shield**) ekranına girip **Email Address Obfuscation** anahtarını **Kapalı (OFF)** yapın.',
+              '**Cloudflare RUM (Real User Monitoring / Web Analytics) → Kapalı (OFF) [No-JS Kuralı]:** Cloudflare RUM açık bırakıldığında her HTML sayfasının sonuna harici {{static.cloudflareinsights.com/beacon.min.js}} betiği otomatik enjekte edilir; bu hem **%100 Zero-JS / No-JS** kuralımızı ihlal eder hem de Nginx {{script-src \'none\'}} CSP başlığı nedeniyle tarayıcı konsolunda CSP hatası üretir. Kapatmak için: (1) Hesap sol menüsünden **Analytics & Logs → Web Analytics → Manage site** ekranında **' + domain + '** için **Disable automatic setup** (otomatik JS enjeksiyonunu kapat) seçin veya siteyi Web Analytics’ten kaldırın; (2) Alan adı içinde **Speed → Observatory** / **Speed → Settings** (veya {{Ctrl+K}} → {{RUM}}) altında **Real User Monitoring (RUM)** kapalı olsun.',
               '**Rocket Loader → Kapalı (OFF):** Sol menüden **Speed → Optimization → Content Optimization** altında **Rocket Loader** kapalı olsun.',
-              '**Web Analytics / Automatic RUM → Kapalı (OFF):** Ziyaretçi tarayıcısına izleyici betik enjekte edilmemesi için kapalı tutun.',
-              '**Değişiklik sonrası önbelleği temizleyin:** Bu ayarları kapattıktan hemen sonra editörden **Çıktı & Yayın → Önbelleği Şimdi Temizle** (veya Cloudflare panelinden **Caching → Configuration → Purge Everything**) çalıştırın; aksi halde önbellekteki eski HTML’de {{/cdn-cgi/l/email-protection}} kalıntısı görünmeye devam eder.'
+              '**Değişiklik sonrası önbelleği temizleyin (Zorunlu):** Email Protection ve RUM kapatıldıktan hemen sonra editörden **Çıktı & Yayın → Önbelleği Şimdi Temizle** (veya Cloudflare panelinden **Caching → Configuration → Purge Everything**) çalıştırın; aksi halde kenar önbelleğindeki eski HTML’de {{/cdn-cgi/l/email-protection}} veya {{beacon.min.js}} kalıntısı görünmeye devam eder.'
             ]
           },
           {
@@ -905,11 +942,13 @@ window.SalihBeratStudio.registerModule('guides/publish-guide-content', function 
           },
           {
             type: 'code',
-            label: 'Kenar önbelleği (HIT) ve yapılandırma doğrulaması',
+            label: 'Kenar önbelleği (HIT) ve Zero-JS (Email Protection / RUM enjeksiyonsuz) doğrulaması',
             lang: 'bash',
             content: [
               'python3 cloudflare_purge.py --status',
-              'curl -sI https://' + domain + '/ | grep -iE \'^(cf-cache-status|age|cache-control):\''
+              'curl -sI https://' + domain + '/ | grep -iE \'^(cf-cache-status|age|cache-control):\'',
+              '# Canlı HTML\'de Email Protection veya RUM (beacon.min.js) enjeksiyonu olmadığını doğrula:',
+              'curl -s https://' + domain + '/ | grep -iE \'email-protection|email-decode|cloudflareinsights|beacon\\.min\\.js|<script\' || echo \'Zero-JS Temiz: Cloudflare JS enjeksiyonu yok\''
             ].join('\n')
           }
         ]
@@ -944,14 +983,17 @@ window.SalihBeratStudio.registerModule('guides/publish-guide-content', function 
             type: 'list',
             ordered: false,
             items: [
-              '**502 Bad Gateway / Error 1033:** Tünel veya Nginx durmuştur; {{sudo systemctl status cloudflared nginx}} çıktılarını inceleyin.',
+              '**502 Bad Gateway / Error 1033 / 530:** Tünel veya Nginx durmuştur ya da aynı sunucuya 2. site eklenirken {{/etc/cloudflared/config.yml}} başka bir tünel UUID’siyle ezilmiştir. {{sudo systemctl status cloudflared nginx}} çıktısını ve tüm sitelerin DNS kayıtlarının {{/etc/cloudflared/config.yml}} içindeki **aynı aktif tünele** yönlendiğini doğrulayın.',
               '**Cloudflare 404 yanıtı:** Alan adı {{/etc/cloudflared/config.yml}} içindeki {{ingress}} listesinde tanımlı değildir; {{sudo cloudflared tunnel --config /etc/cloudflared/config.yml ingress validate}} ile doğrulayın.',
               '**403 Forbidden:** Web kökü izinleri eksiktir; {{namei -l ' + webRoot + '/index.html}} ile yol izinlerini kontrol edin (dizinler {{755}}, dosyalar {{644}} olmalıdır).',
               '**{{nginx -t}} → {{"server_tokens" / "sendfile" / "gzip" directive is duplicate}}:** Debian 13’ün ana {{/etc/nginx/nginx.conf}} dosyasındaki direktif {{/etc/nginx/conf.d/99-rockpis-512mb.conf}} içinde tekrarlanmıştır; Bölüm 12’deki çakışmasız içeriği yazıp tekrar test edin.',
-              '**{{-bash: TUNEL_UUID: No such file or directory}}:** Komutta köşeli parantezle {{<TUNEL_UUID>}} kullanılmıştır; Bölüm 14’teki gibi dinamik {{$TUNEL_UUID}} değişkenini kullanın.',
+              '**{{-bash: TUNEL_UUID: No such file or directory}} veya {{-bash: MEVCUT_TUNEL_UUID: No such file or directory}}:** Komutta köşeli parantezle {{<TUNEL_UUID>}} / {{<MEVCUT_TUNEL_UUID>}} bırakılmıştır; Bölüm 14’teki gibi dinamik {{$TUNEL_UUID}} veya {{awk}} ile okunan {{$MEVCUT_TUNEL_UUID}} değişkenini kullanın.',
+              '**{{cloudflared tunnel route dns}} çıktısında {{<yeni-alan>.<eski-alan>}} yazıyor:** {{~/.cloudflared/cert.pem}} eski alan adına aittir. Eski {{cert.pem}} dosyasını yedekleyip yeni alan adını seçerek {{cloudflared tunnel login}} çalıştırın (veya Cloudflare panelinden manuel {{CNAME → <MEVCUT_TUNEL_UUID>.cfargotunnel.com}} ekleyin) ve eski alan adının DNS listesindeki yanlış kaydı silin.',
+              '**Cloudflare DNS ekranında mavi (i) "CNAME flattening" uyarısı görünüyor:** Bu bir hata değildir; kök alan adında ({{' + domain + '}}) Tunnel CNAME kullanabilmek için Cloudflare’in standart ve doğru davranışıdır.',
               '**{{cloudflared tunnel route dns}} → {{code: 1003}} (record already exists):** Alan adında eski A/AAAA/CNAME kaydı vardır; komuta {{--overwrite-dns}} ekleyin veya Cloudflare **DNS → Records** ekranından eski kaydı silip yeniden çalıştırın.',
               '**{{rsync kod 11}} (No such file or directory) veya SSH yetki hatası:** Sunucuda {{mkdir -p ' + webRoot + '}} ile dizini oluşturun; **Çıktı & Yayın → Kamusal Otomasyon Ayarları** içindeki **SSH Kullanıcısı**nı ({{' + sshUser + '}}) sunucudaki gerçek kullanıcıyla eşitleyin.',
               '**{{index.html}} ({{#iletisim}}) e-posta bağlantısı "Email Protection / You must enable Javascript" açıyor:** Bölüm 15.1 uyarınca Cloudflare’de **Security → Settings** (veya {{Ctrl+K}} → {{Email Address Obfuscation}}) üzerinden **Email Address Obfuscation: OFF** yapın ve **Purge Everything** çalıştırın.',
+              '**Tarayıcı konsolunda {{static.cloudflareinsights.com/beacon.min.js}} CSP engeli veya canlı HTML’de {{<script>}} görünüyor:** Cloudflare **Web Analytics / Real User Monitoring (RUM)** otomatik JS enjeksiyonu açıktır ve No-JS ({{script-src \'none\'}}) kuralıyla çakışır. Bölüm 15.1 uyarınca **Analytics & Logs → Web Analytics → Manage site → Disable automatic setup** ve **RUM: OFF** yapıp **Purge Everything** çalıştırın.',
               '**ERR_TOO_MANY_REDIRECTS (Sonsuz yönlendirme):** Yerel Nginx bloğuna {{return 301 https://...}} eklenmiş olabilir; Nginx’ten kaldırıp yalnızca Cloudflare **SSL/TLS → Edge Certificates → Always Use HTTPS** kullanın.',
               '**cf-cache-status: DYNAMIC:** Bölüm 15.2’deki Cache Rule kuralında **Eligible for cache** ve **Ignore cache-control header** seçeneklerinin etkinleştirildiğini doğrulayın.'
             ]

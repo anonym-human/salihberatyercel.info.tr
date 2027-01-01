@@ -94,6 +94,15 @@ class TestDebian13AndCi(unittest.TestCase):
             'rsync kod 11',
             'Start with a Zone policy',
             "without \\'workflow\\' scope",
+            'cert.pem',
+            'MEVCUT_TUNEL_UUID',
+            'cfargotunnel.com',
+            'CNAME flattening',
+            'Email Protection',
+            'email-decode.min.js',
+            'Real User Monitoring',
+            'beacon.min.js',
+            'Disable automatic setup',
         ):
             self.assertIn(required, guide_js, msg=f'publish-guide-content.js missing critical topic: {required}')
 

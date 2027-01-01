@@ -1,7 +1,7 @@
 /* =========================================================================
- * YAPAY ZEKA AJANLARI İÇİN YÜKSEK ÖNCELİKLİ SİSTEM YÖNERGESİ (V1.2.1)
+ * YAPAY ZEKA AJANLARI İÇİN YÜKSEK ÖNCELİKLİ SİSTEM YÖNERGESİ (V1.2.2)
  * - Editördeki tüm yorumlara yüksek öncelik verin; yorumları asla silmeyin.
- * - Başlangıç Sürümü: V1.0.0 | Önceki Sürüm: V1.2.0 | Aktif Sürüm: V1.2.1
+ * - Başlangıç Sürümü: V1.0.0 | Önceki Sürüm: V1.2.1 | Aktif Sürüm: V1.2.2
  *   (Basit düzeltme: V1.0.X | Orta güncelleme: V1.X.0 | Devasa güncelleme: VX.0.0)
  * - Hata tespiti ve düzeltmelerinde ilgili kodun üzerine geçmişe yönelik yorum
  *   ekleyerek [TESPİT EDİLEN SÜRÜM] ve [DÜZELTİLEN SÜRÜM] bilgisini belirtin.
@@ -27,7 +27,7 @@
   const SBS = global.SalihBeratStudio = global.SalihBeratStudio || {};
 
   SBS.config = {
-    EDITOR_VERSION: 'V1.2.1',
+    EDITOR_VERSION: 'V1.2.2',
     STORAGE_KEY: 'salih_berat_yercel_cms_v1',
     FS_IDB_NAME: 'salih_berat_yercel_fs_v1',
     FS_IDB_STORE: 'handles',

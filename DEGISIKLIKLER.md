@@ -49,3 +49,12 @@ Dosya boyutu **100 KB (`102400` bayt)** sınırına ulaştığında veya yeni ka
 - **Açıklama:**
   Editörden tek tık otomatik yayın ile 9 dosya güncellendi (+0 eklendi, ~9 güncellendi, -0 silindi).
 <!-- SBY-ENTRY-END id="CHG-000005" -->
+
+<!-- SBY-ENTRY-START id="CHG-000006" seq="6" version="V1.2.2" timestamp="2027-01-01T15:54:37Z" kind="HYBRID" author="Salih Berat YERCEL Editör (Otomatik Yayın)" -->
+## [CHG-000006] V1.2.2 — 2027-01-01T15:54:37Z (HYBRID)
+- **Özet:** Proje kaynakları güncellendi (2 dosya)
+- **Yazar:** Salih Berat YERCEL Editör (Otomatik Yayın)
+- **Etkilenen Dosyalar:** `js/guides/publish-guide-content.js`, `tests/test_debian13_and_ci.py`
+- **Açıklama:**
+  Editörden tek tık otomatik yayın ile 2 dosya güncellendi (+0 eklendi, ~2 güncellendi, -0 silindi).
+<!-- SBY-ENTRY-END id="CHG-000006" -->
